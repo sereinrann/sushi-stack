@@ -610,7 +610,10 @@
     if (cfg.perGroup && gone < S.tiles.length) {
       const short = spinGoal() - Profile.points;
       const left = (S.tiles.length - gone) / 3 * cfg.perGroup;   // 剩下的牌还能拿几分
-      hint = left < short && left + cfg.clearBonus >= short ? t('scoreHintClear') : t('scoreHint', { n: short });
+      // 已经攒够过一次抽奖 → 说「再获得一次」
+      hint = left < short && left + cfg.clearBonus >= short
+        ? t(Profile.points >= WHEEL_COST ? 'scoreHintClearMore' : 'scoreHintClear')
+        : t('scoreHint', { n: short });
     }
     el.scoreHint.textContent = hint;
   }
