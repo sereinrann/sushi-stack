@@ -62,8 +62,6 @@ window.I18N = {
     ruleList: ['第二关开始计分', '每消除 3 张一样的,得 1 分', '第二关全部清完,再加 30 分', '每满 50 分,可以抽奖一次'],
     failPct: '清掉 {n}%',
     failPts: '本轮得 {n} 分',
-    levelRewardMax: '最高 +{n} 分',
-    levelPractice: '练习',
     tutorTag: '教程',
     tutor1: '点一下发光的寿司,它会移到下方格子里',
     tutor2: '再点一张一样的~',
@@ -89,10 +87,6 @@ window.I18N = {
     resume: '继续',
     restart: '这一关重新开始',
 
-    pickLevel: '选择关卡',
-    levelReward: '+{n} 分',
-    levelLocked: '通关{name}解锁',
-    levelCleared: '已通关',
     back: '返回',
 
     wheel: '积分转盘',
@@ -181,8 +175,6 @@ window.I18N = {
     ruleList: ['Points start in Stage 2', '1 point for every 3 matching tiles cleared', '+30 points for clearing all of Stage 2', 'Every 50 points = one wheel spin'],
     failPct: '{n}% cleared',
     failPts: '{n} pts this round',
-    levelRewardMax: 'Up to +{n} pts',
-    levelPractice: 'Practice',
     tutorTag: 'Tutorial',
     tutor1: 'Tap the glowing sushi — it moves into the slots below',
     tutor2: 'Now tap another one just like it~',
@@ -208,10 +200,6 @@ window.I18N = {
     resume: 'Resume',
     restart: 'Restart this stage',
 
-    pickLevel: 'Choose a Stage',
-    levelReward: '+{n} pts',
-    levelLocked: 'Clear {name} to unlock',
-    levelCleared: 'Cleared',
     back: 'Back',
 
     wheel: 'Prize Wheel',

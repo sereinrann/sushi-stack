@@ -658,35 +658,6 @@ button:focus:not(:focus-visible) { outline: none; }
 .points-line { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-soft); text-align: center; }
 .btn:disabled { opacity: .45; cursor: default; transform: none; box-shadow: none; }
 
-/* ---------- 选择关卡 ---------- */
-.level-list { display: flex; flex-direction: column; gap: 8px; }
-.level-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 12px 14px;
-  border: 1.5px solid var(--border);
-  border-radius: 12px;
-  background: #FFFFFF;
-  color: var(--text);
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.level-row:not(:disabled):active { border-color: var(--brand-red); background: #FFF6F6; }
-.level-row.is-locked { background: var(--bg); cursor: default; }
-.level-row.is-locked .lr-main,
-.level-row.is-locked em { opacity: .45; }
-.lr-main { flex: 1; display: flex; flex-direction: column; gap: 3px; }
-.lr-main b { font-family: var(--display); font-size: 17px; font-weight: 900; }
-.lr-stars { font-size: 12px; letter-spacing: 2px; color: var(--brand-red); }
-.lr-stars s { text-decoration: none; color: #E4DED7; }
-.lr-side { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-size: 11px; color: var(--text-soft); }
-.lr-side em { font-style: normal; font-family: var(--display); font-size: 16px; font-weight: 900; color: var(--brand-red); }
-.lr-side i { font-style: normal; font-weight: 700; color: var(--text); }
-.lr-side i::before { content: "✓ "; color: var(--brand-red); }
-
 /* ---------- 过关弹窗里的积分 ---------- */
 .win-points { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 10px; font-size: 13px; color: var(--text-soft); }
 .pts-badge { padding: 3px 12px; border-radius: 999px; background: var(--brand-red); color: #FFFFFF; font-family: var(--display); font-size: 15px; font-weight: 900; }

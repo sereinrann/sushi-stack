@@ -35,13 +35,13 @@
    * ========================================================= */
   const LEVELS = [
     {   // 第一关(第一次玩会有教程):只有两层,每组三张一开始就都露在外面
-      introKey: 'tutorial', stars: 1,
+      introKey: 'tutorial',
       layers: 2, tiles: 30, foodTypes: 6, friendly: 1, mixGroups: 1,
       area: { minX: 0, maxX: 10, minY: 2, maxY: 8 }
     },
     {   // 第二关:特别难。8 层、210 张、14 种菜全上,三组牌交错;
         // 开头还算顺手(friendly 0.3),越往后越难(拿到最后降到 0)
-      introKey: 'level2Intro', stars: 5,
+      introKey: 'level2Intro',
       layers: 8, tiles: 210, foodTypes: 14, friendly: 0.3, friendlyEnd: 0, mixGroups: 3,
       area: { minX: 0, maxX: 10, minY: 0, maxY: 10 },
       // 积分:每消除一组 3 张得 1 分(一共 70 组),全部清完再加 30 分 → 清完正好 100 分 = 抽两次;
@@ -1148,23 +1148,6 @@
     }));
   }
 
-  // 选择关卡:通关上一关才解锁下一关;每关显示难度星星和通关积分
-  function openLevelPicker() {
-    openModal(() => {
-      const rows = LEVELS.map((cfg, i) => {
-        const locked = i >= Profile.progress.unlocked;
-        const status = locked
-          ? escapeHTML(t('levelLocked', { name: levelTitle(i - 1) }))
-          : (Profile.progress.cleared[i] ? `<i>${escapeHTML(t('levelCleared'))}</i>` : '');
-        return `<button class="level-row${locked ? ' is-locked' : ''}" type="button" data-level="${i}"${locked ? ' disabled' : ''}>` +
-          `<span class="lr-main"><b>${escapeHTML(levelTitle(i))}</b>` +
-          `<span class="lr-stars">${'★'.repeat(cfg.stars)}<s>${'★'.repeat(5 - cfg.stars)}</s></span></span>` +
-          `<span class="lr-side"><em>${cfg.perGroup ? escapeHTML(t('levelRewardMax', { n: cfg.perGroup * cfg.tiles / 3 + cfg.clearBonus })) : escapeHTML(t('levelPractice'))}</em><span>${status}</span></span>` +
-          '</button>';
-      }).join('');
-      return { title: t('pickLevel'), body: `<div class="level-list">${rows}</div>`, buttons: [{ label: t('back'), onClick: closeModal }] };
-    });
-  }
 
   /* ---------- 积分转盘 ----------
    * 先抽好奖、扣积分,再让转盘转到那一格。
@@ -1413,17 +1396,12 @@
     document.addEventListener('pointerdown', () => Sound.unlock());
 
     // 按钮
-    // 开始:只解锁了第一关就直接开始;解锁更多关后先选关
+    // 开始:第一关(练习)还没通关过就从第一关开始,通关过就直接进第二关
     el.btnStart.addEventListener('click', () => {
       Sound.tap();
-      if (Profile.progress.unlocked > 1) openLevelPicker(); else startLevel(0);
+      startLevel(Profile.progress.cleared[0] ? 1 : 0);
     });
     el.btnWheel.addEventListener('click', () => { Sound.tap(); openWheel(); });
-    // 选关弹窗里的关卡按钮(锁住的按钮是 disabled,点不了)
-    el.modalCard.addEventListener('click', (e) => {
-      const row = e.target.closest('.level-row');
-      if (row && !row.disabled) { Sound.tap(); startLevel(Number(row.dataset.level)); }
-    });
     el.btnContinue.addEventListener('click', () => { Sound.tap(); continueGame(); });
     el.btnRules.addEventListener('click', () => { Sound.tap(); openRules(); });
     el.btnPause.addEventListener('click', () => { Sound.tap(); if (S.inGame) openPause(); });
@@ -1550,7 +1528,7 @@
   }
   window.SushiStack = {
     state: S, LEVELS, ANIM, PLATES, FOODS, TOYS, Profile, startLevel, isFree, generateLevel, covers, faceHTML, FOOD_IDS, iconSheet,
-    openLevelPicker, openWheel,
+    openWheel,
     // 演示用:在浏览器控制台输入 SushiStack.unlockAll() 解锁全部关卡,SushiStack.addPoints(100) 加积分
     unlockAll() { Profile.progress.unlocked = LEVELS.length; Profile.save(); },
     addPoints(n) { Profile.points += n; Profile.save(); renderStartInfo(); }
