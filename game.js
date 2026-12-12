@@ -31,32 +31,21 @@
    * introKey    : 开局时顶部的提示语(文案在 i18n.js)
    * 关卡没有名字,界面上显示「第一关」「第二关」……
    * ========================================================= */
+  // 第二关起难度一下子提上去,之后几关都用同一套配置(8 层、210 张、14 种菜全上、三组牌交错)
+  const HARD = {
+    layers: 8, tiles: 210, foodTypes: 14, friendly: 0.15, mixGroups: 3,
+    area: { minX: 0, maxX: 10, minY: 0, maxY: 10 }
+  };
   const LEVELS = [
     {   // 第一关(第一次玩会有教程):只有两层,每组三张一开始就都露在外面
-      introKey: 'tutorial', points: 10,
+      introKey: 'tutorial', points: 10, stars: 1,
       layers: 2, tiles: 30, foodTypes: 6, friendly: 1, mixGroups: 1,
       area: { minX: 0, maxX: 10, minY: 2, maxY: 8 }
     },
-    {   // 第二关
-      introKey: 'level2Intro', points: 30,
-      layers: 4, tiles: 63, foodTypes: 9, friendly: 0.85, mixGroups: 1,
-      area: { minX: 0, maxX: 10, minY: 0, maxY: 10 }
-    },
-    {   // 第三关
-      introKey: 'level3Intro', points: 50,
-      layers: 5, tiles: 90, foodTypes: 11, friendly: 0.7, mixGroups: 1,
-      area: { minX: 0, maxX: 10, minY: 0, maxY: 10 }
-    },
-    {   // 第四关:开始有两组牌交错在一起
-      introKey: 'level4Intro', points: 70,
-      layers: 6, tiles: 117, foodTypes: 13, friendly: 0.55, mixGroups: 2,
-      area: { minX: 0, maxX: 10, minY: 0, maxY: 10 }
-    },
-    {   // 第五关(最后一关)
-      introKey: 'level5Intro', points: 100,
-      layers: 7, tiles: 144, foodTypes: 14, friendly: 0.4, mixGroups: 2,
-      area: { minX: 0, maxX: 10, minY: 0, maxY: 10 }
-    }
+    { ...HARD, introKey: 'level2Intro', points: 30, stars: 5 },    // 第二关
+    { ...HARD, introKey: 'level3Intro', points: 50, stars: 5 },    // 第三关
+    { ...HARD, introKey: 'level4Intro', points: 70, stars: 5 },    // 第四关
+    { ...HARD, introKey: 'level5Intro', points: 100, stars: 5 }    // 第五关(最后一关)
   ];
 
   /* ---------------------------------------------------------
@@ -1126,7 +1115,7 @@
           : (Profile.progress.cleared[i] ? `<i>${escapeHTML(t('levelCleared'))}</i>` : '');
         return `<button class="level-row${locked ? ' is-locked' : ''}" type="button" data-level="${i}"${locked ? ' disabled' : ''}>` +
           `<span class="lr-main"><b>${escapeHTML(levelTitle(i))}</b>` +
-          `<span class="lr-stars">${'★'.repeat(i + 1)}<s>${'★'.repeat(LEVELS.length - i - 1)}</s></span></span>` +
+          `<span class="lr-stars">${'★'.repeat(cfg.stars)}<s>${'★'.repeat(5 - cfg.stars)}</s></span></span>` +
           `<span class="lr-side"><em>${escapeHTML(t('levelReward', { n: cfg.points }))}</em><span>${status}</span></span>` +
           '</button>';
       }).join('');
