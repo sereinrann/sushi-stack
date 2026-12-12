@@ -661,6 +661,7 @@ button:focus:not(:focus-visible) { outline: none; }
 .points-line { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-soft); text-align: center; }
 .link-btn { padding: 4px 10px; border: 0; background: none; font-family: var(--display); font-size: 14px; font-weight: 800; color: var(--brand-red); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .link-btn[hidden] { display: none; }
+.link-btn.link-soft { margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--text-soft); }
 
 /* ---------- 我的奖品 ---------- */
 .prize-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; text-align: left; }

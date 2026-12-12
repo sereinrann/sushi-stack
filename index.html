@@ -8,7 +8,7 @@
   <title>寿司郎消消乐 / Sushi Stack</title>
   <meta http-equiv="Cache-Control" content="no-cache">
   <!-- 文件后面的 ?v=数字:每次更新改一下,手机就不会继续用缓存里的旧文件 -->
-  <link rel="stylesheet" href="style.css?v=20261213h">
+  <link rel="stylesheet" href="style.css?v=20261213i">
 </head>
 <body>
 <div id="app">
@@ -44,6 +44,8 @@
       <p id="pointsLine" class="points-line"></p>
       <!-- 我的奖品:抽到过奖才显示 -->
       <button id="btnPrizes" class="link-btn" type="button" hidden></button>
+      <!-- 重置游戏:清空积分、关卡进度、奖品记录和存档(点了会先弹窗确认) -->
+      <button id="btnReset" class="link-btn link-soft" type="button" data-i18n="reset"></button>
     </div>
   </section>
 
@@ -104,7 +106,7 @@
   <div id="modal" class="modal" hidden><div id="modalCard" class="modal-card"></div></div>
 </div>
 
-<script src="i18n.js?v=20261213h"></script>
-<script src="game.js?v=20261213h"></script>
+<script src="i18n.js?v=20261213i"></script>
+<script src="game.js?v=20261213i"></script>
 </body>
 </html>

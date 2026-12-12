@@ -718,9 +718,10 @@
   // 小提示条:放在下方面板(暂存区 / 已选的牌)的正上方,不会挡住格子里的牌
   function toast(text) {
     el.toast.textContent = text;
-    const anchor = el.slotsPanel;
-    const gap = el.app.getBoundingClientRect().bottom - anchor.getBoundingClientRect().top;
-    if (gap > 0) el.toast.style.bottom = (gap + 8) + 'px';
+    // 游戏中:浮在下方格子上面;首页(格子看不见)时用默认位置
+    const r = el.slotsPanel.getBoundingClientRect();
+    const gap = el.app.getBoundingClientRect().bottom - r.top;
+    el.toast.style.bottom = r.height && gap > 0 ? (gap + 8) + 'px' : '';
     el.toast.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.toast.classList.remove('show'), 1600);
@@ -754,6 +755,29 @@
     buildBoard();
     renderAll();
     requestAnimationFrame(fitBoard);
+  }
+
+  // 重置游戏:先弹窗确认;确认后清空积分、关卡进度、奖品记录和存档(语言、静音设置保留)
+  function openResetConfirm() {
+    openModal(() => ({
+      title: t('resetTitle'),
+      body: `<p>${escapeHTML(t('resetBody'))}</p>`,
+      buttons: [
+        { label: t('resetYes'), cls: 'btn-primary', onClick: resetAll },
+        { label: t('resetNo'), onClick: closeModal }
+      ]
+    }));
+  }
+  function resetAll() {
+    [STORAGE_KEYS.save, STORAGE_KEYS.points, STORAGE_KEYS.progress, STORAGE_KEYS.prizes, STORAGE_KEYS.best].forEach((k) => Store.remove(k));
+    Profile.points = 0;
+    Profile.progress = { unlocked: 1, cleared: [] };
+    Profile.prizes = [];
+    Profile.save();
+    closeModal();
+    el.btnContinue.hidden = true;
+    renderStartInfo();
+    toast(t('resetDone'));
   }
 
   function goHome() {
@@ -1440,7 +1464,7 @@
 
   function init() {
     ['app', 'tileName', 'tileNameText', 'screenStart', 'screenGame', 'board', 'boardWrap', 'slots', 'slotsPanel', 'temp', 'tempArea', 'props', 'levelName',
-      'progressFill', 'scoreHint', 'beltCount', 'btnWheel', 'wheelBadge', 'pointsLine', 'btnPrizes', 'fact', 'toast', 'modal', 'modalCard', 'btnLang', 'btnMute', 'btnStart', 'btnContinue',
+      'progressFill', 'scoreHint', 'beltCount', 'btnWheel', 'wheelBadge', 'pointsLine', 'btnPrizes', 'btnReset', 'fact', 'toast', 'modal', 'modalCard', 'btnLang', 'btnMute', 'btnStart', 'btnContinue',
       'btnRules', 'btnPause'].forEach((id) => { el[id] = document.getElementById(id); });
 
     // 图片加载失败 → 占位框(error 事件不冒泡,所以用捕获阶段监听)
@@ -1466,6 +1490,7 @@
     });
     el.btnWheel.addEventListener('click', () => { Sound.tap(); openWheel(); });
     el.btnPrizes.addEventListener('click', () => { Sound.tap(); openPrizes(); });
+    el.btnReset.addEventListener('click', () => { Sound.tap(); openResetConfirm(); });
     // 我的奖品里的「确认兑换」(给店员点)
     el.modalCard.addEventListener('click', (e) => {
       const b = e.target.closest('[data-redeem]');
