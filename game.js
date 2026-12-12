@@ -1154,7 +1154,7 @@
       body: `<div class="wheel-points">${escapeHTML(t('wheelPoints', { n: Profile.points }))}</div>` +
         `<div class="wheel-wrap">${wheelSVG()}</div>` +
         `<div class="wheel-result">${wheelResultHTML()}</div>` +
-        `<p class="wheel-note">${escapeHTML(t('wheelNote'))}</p>`,
+        (wheelState.last ? '' : `<p class="wheel-note">${escapeHTML(t('wheelNote'))}</p>`),
       buttons: [
         { label: spinLabel, cls: 'btn-primary', disabled: !canSpin, onClick: spinWheel },
         { label: t('back'), disabled: wheelState.spinning, onClick: wheelBack }
