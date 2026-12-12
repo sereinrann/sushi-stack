@@ -1634,7 +1634,10 @@
     openWheel,
     // 演示用:在浏览器控制台输入 SushiStack.unlockAll() 解锁全部关卡,SushiStack.addPoints(100) 加积分
     unlockAll() { Profile.progress.unlocked = LEVELS.length; Profile.save(); },
-    addPoints(n) { Profile.points += n; Profile.save(); renderStartInfo(); }
+    addPoints(n) { Profile.points += n; Profile.save(); renderStartInfo(); },
+    // 演示版用:积分变了以后刷新首页、顶部和弹窗;弹出小提示
+    refresh() { renderStartInfo(); if (S.inGame) renderHeader(); if (S.modal) renderModal(); },
+    toast
   };
   // 演示模式:加载自动游玩脚本
   if (DEMO) {
