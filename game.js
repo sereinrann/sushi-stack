@@ -92,7 +92,14 @@
     save: 'sushiStack.save.v1', lang: 'sushiStack.lang', mute: 'sushiStack.mute', best: 'sushiStack.best',
     points: 'sushiStack.points.v1', progress: 'sushiStack.progress.v1', prizes: 'sushiStack.prizes.v1'
   };
-  const Store = {
+  // 演示模式(网址带 ?demo):自动从头玩一遍;数据只存在内存里,不动顾客手机上真正的积分和奖品
+  const DEMO = /[?&]demo\b/.test(location.search);
+  const memStore = new Map();
+  const Store = DEMO ? {
+    get(k) { return memStore.has(k) ? memStore.get(k) : null; },
+    set(k, v) { memStore.set(k, String(v)); return true; },
+    remove(k) { memStore.delete(k); }
+  } : {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
     remove(k) { try { localStorage.removeItem(k); } catch (e) { /* 忽略 */ } }
@@ -1629,4 +1636,10 @@
     unlockAll() { Profile.progress.unlocked = LEVELS.length; Profile.save(); },
     addPoints(n) { Profile.points += n; Profile.save(); renderStartInfo(); }
   };
+  // 演示模式:加载自动游玩脚本
+  if (DEMO) {
+    const sc = document.createElement('script');
+    sc.src = 'demo.js?v=' + (document.querySelector('script[src*="game.js"]').src.split('v=')[1] || '');
+    document.body.appendChild(sc);
+  }
 })();
