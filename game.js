@@ -8,7 +8,7 @@
  *   4. 关卡生成(保证有解)
  *   5. 游戏状态
  *   6. 渲染:牌堆 / 下方格子 / 暂存区 / 道具栏
- *   7. 玩法:点牌、飞入、消除、连击、胜负
+ *   7. 玩法:点牌、移入格子、消除、胜负
  *   8. 道具
  *   9. 弹窗:规则 / 暂停 / 结算
  *  10. 存档
@@ -68,8 +68,6 @@
   const BASE_CAPACITY = 7;           // 下方格子数(「加一个座位」后 +1)
   const TILE_W = 56, TILE_H = 64;    // 牌面尺寸(px)
   const HALF_W = TILE_W / 2, HALF_H = TILE_H / 2;
-  const COMBO_WINDOW = 3000;         // 连击判定:3 秒内
-  const COMBO_COUNT = 3;             // 连续消除 3 次
   const FACT_CHANCE = 0.3;           // 消除后弹小知识的概率
   const ANIM = { fly: 220, eat: 300 };  // 动画时长(ms)
   const TILE_SCALE = 0.85;           // 牌整体缩放(在“刚好放得下”的基础上再缩小 15%)
@@ -425,7 +423,6 @@
     used: {},            // 本关道具是否已用
     eaten: {},           // 本关每种图案吃掉的张数
     history: [],         // 撤回用的快照
-    matchTimes: [],      // 最近几次消除的时间(算连击)
     busy: false,         // 动画进行中,暂时不接受点击
     stuck: false,        // 下方格子已满
     inGame: false,
@@ -648,7 +645,7 @@
       levelIndex: idx, tiles, solution,
       conveyor: [], temp: [], capacity: BASE_CAPACITY,
       used: { chopsticks: false, undo: false, shuffle: false, seat: false },
-      eaten: {}, history: [], matchTimes: [], busy: false, stuck: false
+      eaten: {}, history: [], busy: false, stuck: false
     });
     closeModal();
     hideTileName();
@@ -669,7 +666,7 @@
     closeModal();
     S.inGame = false;
     // 回到首页时收起游戏里的提示
-    [el.fact, el.toast, el.combo].forEach((n) => n.classList.remove('show'));
+    [el.fact, el.toast].forEach((n) => n.classList.remove('show'));
     hideTileName();
     showScreen('start');
     el.btnContinue.hidden = !Store.get(STORAGE_KEYS.save);
@@ -780,31 +777,12 @@
   }
 
   function onMatched(type) {
-    // 连击:3 秒内连续消除 3 次
-    const now = Date.now();
-    S.matchTimes = S.matchTimes.filter((ts) => now - ts <= COMBO_WINDOW);
-    S.matchTimes.push(now);
-    if (S.matchTimes.length >= COMBO_COUNT) {
-      S.matchTimes = [];
-      showCombo();
-    }
     // 小知识:约 30% 概率
     if (Math.random() < FACT_CHANCE) {
       showFact(randPick(foodFacts(type)), 2000, true);
     }
     // 全部吃完 → 过关
     if (S.tiles.every((tl) => tl.status === 'gone')) onWin();
-  }
-
-  // COMBO:品牌红胶囊,显示 1 秒后淡出(CSS 动画共 1.3 秒)
-  let comboTimer = 0;
-  function showCombo() {
-    Sound.combo();
-    el.combo.classList.remove('show');
-    void el.combo.offsetWidth;
-    el.combo.classList.add('show');
-    clearTimeout(comboTimer);
-    comboTimer = setTimeout(() => el.combo.classList.remove('show'), 1350);
   }
 
   function checkStuck() {
@@ -1019,7 +997,7 @@
         conveyor: data.conveyor || [], temp: data.temp || [],
         capacity: data.capacity || BASE_CAPACITY,
         used: data.used || {}, eaten: data.eaten || {},
-        history: [], matchTimes: [], busy: false, stuck: false
+        history: [], busy: false, stuck: false
       });
       return true;
     } catch (e) {
@@ -1076,7 +1054,6 @@
     ding()  { this.play(() => { this.note(1318.5, 0, 0.28, { vol: 0.18 }); this.note(1975.5, 0.06, 0.32, { vol: 0.12 }); }); }, // 叮
     pop()   { this.play(() => this.note(500, 0, 0.14, { type: 'square', vol: 0.06, slide: 1100 })); },
     soft()  { this.play(() => this.note(440, 0, 0.18, { vol: 0.12, slide: 330 })); },
-    combo() { this.play(() => [784, 988, 1175, 1568].forEach((f, i) => this.note(f, i * 0.07, 0.18, { type: 'triangle', vol: 0.14 }))); },
     win()   { // 过关小旋律
       this.play(() => {
         const notes = [[523, 0], [659, 0.12], [784, 0.24], [1047, 0.36], [784, 0.52], [1047, 0.64]];
@@ -1111,7 +1088,7 @@
 
   function init() {
     ['app', 'tileName', 'tileNameText', 'screenStart', 'screenGame', 'board', 'boardWrap', 'slots', 'slotsPanel', 'temp', 'tempArea', 'props', 'levelName',
-      'progressFill', 'levelNo', 'beltCount', 'fact', 'toast', 'combo', 'modal', 'modalCard', 'btnLang', 'btnMute', 'btnStart', 'btnContinue',
+      'progressFill', 'levelNo', 'beltCount', 'fact', 'toast', 'modal', 'modalCard', 'btnLang', 'btnMute', 'btnStart', 'btnContinue',
       'btnRules', 'btnPause'].forEach((id) => { el[id] = document.getElementById(id); });
 
     // 图片加载失败 → 占位框(error 事件不冒泡,所以用捕获阶段监听)

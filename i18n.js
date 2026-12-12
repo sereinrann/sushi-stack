@@ -58,7 +58,6 @@ window.I18N = {
     tutorial: '点亮着的寿司,凑齐 3 张一样的就会被吃掉哦~',
     level2Intro: '豪华拼盘开始啦!留意被压住的牌~',
 
-    combo: 'COMBO! 再来一盘!',
     factPrefix: '小知识',
 
     winTitle: '完美配餐！待会儿入座就点这几盘吧～',
@@ -156,7 +155,6 @@ window.I18N = {
     tutorial: 'Tap the bright sushi — 3 of a kind get eaten!',
     level2Intro: "Deluxe Platter begins! Watch the covered tiles~",
 
-    combo: 'COMBO! One more plate!',
     factPrefix: 'Fun fact',
 
     winTitle: "Perfect combo! Order these when you're seated~",

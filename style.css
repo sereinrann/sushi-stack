@@ -522,35 +522,6 @@ button:focus:not(:focus-visible) { outline: none; }
 }
 .toast.show { opacity: 1; }
 
-/* COMBO:品牌红胶囊白字,显示 1 秒后淡出 */
-.combo {
-  position: absolute;
-  top: 38%;
-  left: 50%;
-  z-index: 42;
-  pointer-events: none;
-  opacity: 0;
-  transform: translate(-50%, -50%);
-}
-.combo.show { animation: comboShow 1300ms linear forwards; }
-.combo-text {
-  padding: 10px 24px;
-  border-radius: 999px;
-  background: var(--brand-red);
-  color: #FFFFFF;
-  box-shadow: 0 8px 20px rgba(184, 29, 35, .3);
-  font-family: var(--display);
-  font-size: 22px;
-  font-weight: 900;
-  white-space: nowrap;
-}
-@keyframes comboShow {
-  0% { opacity: 0; }
-  8% { opacity: 1; }
-  77% { opacity: 1; }     /* ≈1 秒 */
-  100% { opacity: 0; }
-}
-
 /* 盘子颜色小圆点(菜名那一行、结算页图鉴、规则里的盘子图例) */
 .dot {
   display: inline-block;
