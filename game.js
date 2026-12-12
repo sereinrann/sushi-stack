@@ -90,7 +90,7 @@
   // 本地存储:所有读写都包在 try/catch 里(隐私模式等情况下可能报错)
   const STORAGE_KEYS = {
     save: 'sushiStack.save.v1', lang: 'sushiStack.lang', mute: 'sushiStack.mute', best: 'sushiStack.best',
-    points: 'sushiStack.points.v1', progress: 'sushiStack.progress.v1'
+    points: 'sushiStack.points.v1', progress: 'sushiStack.progress.v1', prizes: 'sushiStack.prizes.v1'
   };
   const Store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -102,12 +102,17 @@
   function readJSON(key) {
     try { const v = JSON.parse(Store.get(key)); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; }
   }
+  function readList(key) {
+    try { const v = JSON.parse(Store.get(key)); return Array.isArray(v) ? v.filter((x) => x && x.k) : []; } catch (e) { return []; }
+  }
   const Profile = {
     points: Math.max(0, parseInt(Store.get(STORAGE_KEYS.points), 10) || 0),   // 现有积分
     progress: readJSON(STORAGE_KEYS.progress),        // { unlocked: 已解锁几关, cleared: [第几关通关过] }
+    prizes: readList(STORAGE_KEYS.prizes),            // 抽到的奖品记录:[{ k: 'sushi' 或玩具 id, t: 时间戳, r: 是否已兑换 }]
     save() {
       Store.set(STORAGE_KEYS.points, String(this.points));
       Store.set(STORAGE_KEYS.progress, JSON.stringify(this.progress));
+      Store.set(STORAGE_KEYS.prizes, JSON.stringify(this.prizes));
     }
   };
   // 读出来的数据不完整时补上默认值(第一次玩:只解锁第一关)
@@ -608,26 +613,26 @@
     // 全部清完以后不再显示(结算弹窗里会写)
     let hint = '';
     if (cfg.perGroup && gone < S.tiles.length) {
-      const short = spinGoal() - Profile.points;
+      const total = Profile.points + S.awarded;                  // 已有积分 + 本轮攒的(过关才计入)
+      const short = spinGoal(total) - total;
       const left = (S.tiles.length - gone) / 3 * cfg.perGroup;   // 剩下的牌还能拿几分
       // 已经攒够过一次抽奖 → 说「再获得一次」
       hint = left < short && left + cfg.clearBonus >= short
-        ? t(Profile.points >= WHEEL_COST ? 'scoreHintClearMore' : 'scoreHintClear')
+        ? t(total >= WHEEL_COST ? 'scoreHintClearMore' : 'scoreHintClear')
         : t('scoreHint', { n: short });
     }
     el.scoreHint.textContent = hint;
   }
   // 下一次抽奖需要的总积分(50、100、150……)
-  const spinGoal = () => (Math.floor(Profile.points / WHEEL_COST) + 1) * WHEEL_COST;
+  const spinGoal = (pts) => (Math.floor(pts / WHEEL_COST) + 1) * WHEEL_COST;
   const goneCount = () => S.tiles.filter((tl) => tl.status === 'gone').length;
   // 加积分(S.awarded = 本轮一共得了几分);刚好凑满一次抽奖时提示一下
+  // 本轮攒分:先记在 S.awarded,过关时(onWin)才真正加进积分;没过关这一轮的分不计入
   function addPoints(n) {
     if (!n) return;
-    const before = Math.floor(Profile.points / WHEEL_COST);
-    Profile.points += n;
+    const before = Math.floor((Profile.points + S.awarded) / WHEEL_COST);
     S.awarded += n;
-    Profile.save();
-    if (Math.floor(Profile.points / WHEEL_COST) > before && S.inGame) toast(t('spinReady'));
+    if (Math.floor((Profile.points + S.awarded) / WHEEL_COST) > before && S.inGame) toast(t('spinReady'));
   }
 
   function buildProps() {
@@ -770,6 +775,38 @@
     const spins = Math.floor(Profile.points / WHEEL_COST);
     el.wheelBadge.hidden = spins < 1;
     el.wheelBadge.textContent = spins;
+    // 「我的奖品」:有奖品时才显示,写上还有几个没兑换
+    const waiting = Profile.prizes.filter((p) => !p.r).length;
+    el.btnPrizes.hidden = Profile.prizes.length === 0;
+    el.btnPrizes.textContent = waiting ? t('myPrizesWaiting', { n: waiting }) : t('myPrizes');
+  }
+
+  /* 我的奖品:每次转盘抽到的奖都记在这里(最新的在最上面),给店员看后由店员点「确认兑换」 */
+  const prizeName = (k) => (k === 'sushi' ? t('wheelSegSushi') : t('toy_' + k));
+  const prizeIcon = (k) => (k === 'sushi'
+    ? `<span class="prize-toy prize-sushi"><svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="${D}" stroke-width="${SW}" stroke-linejoin="round" stroke-linecap="round">${FOOD_BY_ID.salmon.svg}</g></svg></span>`
+    : `<span class="prize-toy">${toySVG(k)}</span>`);
+  function fmtTime(ts) {
+    const d = new Date(ts), p = (n) => String(n).padStart(2, '0');
+    return `${d.getMonth() + 1}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+  function openPrizes(onBack) {
+    openModal(() => {
+      const list = Profile.prizes.map((p, i) => ({ p, i })).reverse();
+      const rows = list.map(({ p, i }) =>
+        `<div class="prize-item${p.r ? ' is-done' : ''}">${prizeIcon(p.k)}` +
+        `<div class="pi-text"><b>${escapeHTML(prizeName(p.k))}</b><span>${escapeHTML(fmtTime(p.t))}</span></div>` +
+        (p.r ? `<span class="pi-done">${escapeHTML(t('prizeDone'))}</span>`
+          : `<button class="pi-redeem" type="button" data-redeem="${i}">${escapeHTML(t('prizeRedeem'))}</button>`) +
+        '</div>').join('');
+      return {
+        title: t('myPrizes'),
+        body: list.length
+          ? `<p class="wheel-note">${escapeHTML(t('prizesNote'))}</p><div class="prize-list">${rows}</div>`
+          : `<p>${escapeHTML(t('prizesEmpty'))}</p>`,
+        buttons: [{ label: t('back'), cls: 'btn-primary', onClick: onBack || (() => { closeModal(); renderStartInfo(); }) }]
+      };
+    });
   }
 
   /* 第一关教程(第一关还没通关过时出现):依次点亮同一种菜的 3 张牌,
@@ -958,8 +995,9 @@
     Store.remove(STORAGE_KEYS.save);
     // 通关:加积分、记下这一关通关过、解锁下一关
     const cfg = LEVELS[S.levelIndex];
-    // 第一关:第一次通关给 points;第二关:按档位给(清完就是最后一档)
-    addPoints(cfg.clearBonus || 0);      // 第二关清完的奖励
+    // 第二关:本轮攒的分 + 清完奖励,这时才一起加进积分
+    S.awarded += cfg.clearBonus || 0;
+    Profile.points += S.awarded;
     renderHeader();
     const earned = S.awarded;
     Profile.progress.cleared[S.levelIndex] = true;
@@ -1113,7 +1151,7 @@
         body: hasTiers
           ? `<div class="win-points"><span class="pts-badge">${escapeHTML(t('failPct', { n: pct }))}</span>` +
             `<span>${escapeHTML(t('failPts', { n: S.awarded }))}</span></div>` +
-            `<p>${escapeHTML(t('scoreHint', { n: spinGoal() - Profile.points }))}</p>`
+            `<p>${escapeHTML(t('failNote'))}</p>`
           : `<p>${escapeHTML(t('failBody'))}</p>`,
         buttons
       };
@@ -1138,7 +1176,8 @@
       buttons.push({ label: t('home'), onClick: goHome });
       return {
         title: t('winTitle'),
-        body: (earned ? `<div class="win-points"><span class="pts-badge">${escapeHTML(t('winPoints', { n: earned }))}</span>` +
+        body: (S.levelIndex === 0 ? `<div class="win-points"><span class="pts-badge">${escapeHTML(t('winNextScore'))}</span></div>` : '') +
+          (earned ? `<div class="win-points"><span class="pts-badge">${escapeHTML(t('winPoints', { n: earned }))}</span>` +
           `<span>${escapeHTML(t('winTotal', { n: Profile.points }))}</span></div>` : '') +
           `<img class="modal-logo" src="assets/logo.svg" data-ph="phLogo" alt="logo">` +
           `<div class="dex-title">${escapeHTML(t('dexTitle'))}</div><div class="dex">${dex}</div>` +
@@ -1163,10 +1202,12 @@
    * 先抽好奖、扣积分,再让转盘转到那一格。
    * 指针在正上方;第 k 格的中心角是 k×45°,转盘顺时针转到 (360 − k×45)° 时它正好停在指针下。
    * onBack:点「返回」时回到哪里(首页 / 过关弹窗) */
-  const wheelState = { shown: 0, spinning: false, last: null, onBack: null };
+  // won:这次打开转盘以来中的所有奖(转好几次时都列出来,方便给店员看)
+  const wheelState = { shown: 0, spinning: false, last: null, won: [], onBack: null };
   function openWheel(onBack) {
     wheelState.onBack = onBack || null;
     wheelState.last = null;
+    wheelState.won = [];
     openModal(wheelModal);
   }
   function wheelModal() {
@@ -1182,6 +1223,7 @@
         (wheelState.last ? '' : `<p class="wheel-note">${escapeHTML(t('wheelNote'))}</p>`),
       buttons: [
         { label: spinLabel, cls: 'btn-primary', disabled: !canSpin, onClick: spinWheel },
+        { label: t('myPrizes'), disabled: wheelState.spinning || !Profile.prizes.length, onClick: () => openPrizes(() => openModal(wheelModal)) },
         { label: t('back'), disabled: wheelState.spinning, onClick: wheelBack }
       ]
     };
@@ -1213,6 +1255,9 @@
     setTimeout(() => {
       wheelState.spinning = false;
       wheelState.last = prize;
+      wheelState.won.push(prize);
+      Profile.prizes.push({ k: prize.kind === 'sushi' ? 'sushi' : prize.id, t: Date.now(), r: false });
+      Profile.save();
       wheelState.shown = to % 360;
       Sound.ding();
       if (S.modal === wheelModal) renderModal();
@@ -1255,8 +1300,16 @@
     const icon = p.kind === 'sushi'
       ? `<span class="prize-toy prize-sushi"><svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="${D}" stroke-width="${SW}" stroke-linejoin="round" stroke-linecap="round">${FOOD_BY_ID.salmon.svg}</g></svg></span>`
       : `<span class="prize-toy">${toySVG(p.id)}</span>`;
-    const name = p.kind === 'sushi' ? t('wheelSegSushi') : t('toy_' + p.id);
-    return `${icon}<div class="prize-text"><b>${escapeHTML(t('wheelGot', { name }))}</b><span>${escapeHTML(t('wheelSaved'))}</span></div>`;
+    const nameOf = (q) => (q.kind === 'sushi' ? t('wheelSegSushi') : t('toy_' + q.id));
+    // 中过不止一个奖:下面一行列出这次一共中了什么,比如「本次共获得:随机寿司 ×2、扭蛋小玩具 ×1」
+    let all = '';
+    if (wheelState.won.length > 1) {
+      const count = {};
+      wheelState.won.forEach((q) => { const n = nameOf(q); count[n] = (count[n] || 0) + 1; });
+      all = `<div class="prize-all">${escapeHTML(t('wheelAll', { list: Object.keys(count).map((n) => `${n} ×${count[n]}`).join(t('listSep')) }))}</div>`;
+    }
+    return `<div class="prize-row">${icon}<div class="prize-text"><b>${escapeHTML(t('wheelGot', { name: nameOf(p) }))}</b>` +
+      `<span>${escapeHTML(t('wheelSaved'))}</span></div></div>${all}`;
   }
 
 
@@ -1387,7 +1440,7 @@
 
   function init() {
     ['app', 'tileName', 'tileNameText', 'screenStart', 'screenGame', 'board', 'boardWrap', 'slots', 'slotsPanel', 'temp', 'tempArea', 'props', 'levelName',
-      'progressFill', 'scoreHint', 'beltCount', 'btnWheel', 'wheelBadge', 'pointsLine', 'fact', 'toast', 'modal', 'modalCard', 'btnLang', 'btnMute', 'btnStart', 'btnContinue',
+      'progressFill', 'scoreHint', 'beltCount', 'btnWheel', 'wheelBadge', 'pointsLine', 'btnPrizes', 'fact', 'toast', 'modal', 'modalCard', 'btnLang', 'btnMute', 'btnStart', 'btnContinue',
       'btnRules', 'btnPause'].forEach((id) => { el[id] = document.getElementById(id); });
 
     // 图片加载失败 → 占位框(error 事件不冒泡,所以用捕获阶段监听)
@@ -1412,6 +1465,14 @@
       startLevel(Profile.progress.cleared[0] ? 1 : 0);
     });
     el.btnWheel.addEventListener('click', () => { Sound.tap(); openWheel(); });
+    el.btnPrizes.addEventListener('click', () => { Sound.tap(); openPrizes(); });
+    // 我的奖品里的「确认兑换」(给店员点)
+    el.modalCard.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-redeem]');
+      if (!b) return;
+      const p = Profile.prizes[Number(b.dataset.redeem)];
+      if (p && !p.r) { p.r = true; Profile.save(); Sound.ding(); renderModal(); }
+    });
     el.btnContinue.addEventListener('click', () => { Sound.tap(); continueGame(); });
     el.btnRules.addEventListener('click', () => { Sound.tap(); openRules(); });
     el.btnPause.addEventListener('click', () => { Sound.tap(); if (S.inGame) openPause(); });

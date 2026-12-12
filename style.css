@@ -659,6 +659,21 @@ button:focus:not(:focus-visible) { outline: none; }
   box-shadow: 0 0 0 2px var(--bg);
 }
 .points-line { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-soft); text-align: center; }
+.link-btn { padding: 4px 10px; border: 0; background: none; font-family: var(--display); font-size: 14px; font-weight: 800; color: var(--brand-red); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.link-btn[hidden] { display: none; }
+
+/* ---------- 我的奖品 ---------- */
+.prize-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; text-align: left; }
+.prize-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1.5px solid var(--border); border-radius: 12px; background: #FFFFFF; }
+.prize-item .prize-toy svg { width: 36px; height: 36px; }
+.prize-item .prize-sushi svg { width: 30px; height: 30px; }
+.pi-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pi-text b { font-size: 15px; font-weight: 800; color: var(--text); }
+.pi-text span { font-size: 12px; color: var(--text-soft); }
+.pi-redeem { flex: none; padding: 6px 12px; border: 0; border-radius: 999px; background: var(--brand-red); color: #FFFFFF; font-family: var(--display); font-size: 13px; font-weight: 800; cursor: pointer; }
+.pi-done { flex: none; font-size: 13px; font-weight: 700; color: var(--text-soft); }
+.prize-item.is-done { background: var(--bg); }
+.prize-item.is-done .prize-toy { opacity: .5; }
 .btn:disabled { opacity: .45; cursor: default; transform: none; box-shadow: none; }
 
 /* ---------- 过关弹窗里的积分 ---------- */
@@ -670,7 +685,9 @@ button:focus:not(:focus-visible) { outline: none; }
 .wheel-wrap { width: min(250px, 72vw); margin: 0 auto; }
 .wheel { display: block; width: 100%; height: auto; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .12)); }
 .wheel-disc { transform-origin: 120px 120px; }
-.wheel-result { min-height: 60px; display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 10px; text-align: left; }
+.wheel-result { min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; }
+.prize-row { display: flex; align-items: center; justify-content: center; gap: 12px; text-align: left; }
+.prize-all { padding: 4px 12px; border-radius: 999px; background: #FFF1F1; font-size: 13px; font-weight: 800; color: var(--brand-red); }
 .prize-text b { display: block; font-family: var(--display); font-size: 16px; font-weight: 900; color: var(--brand-red); }
 .prize-text span { font-size: 12px; color: var(--text-soft); }
 .prize-sushi { padding: 4px; border-radius: 50%; background: #B81D23; }
