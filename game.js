@@ -604,8 +604,15 @@
     const gone = goneCount();
     el.progressFill.style.width = (S.tiles.length ? (gone / S.tiles.length) * 100 : 0) + '%';
     // 进度条下面(第二关):还差几分可以抽奖
-    // 全部清完以后不再显示(清完奖励的分已经加上,结算弹窗里会写)
-    el.scoreHint.textContent = cfg.perGroup && gone < S.tiles.length ? t('scoreHint', { n: spinGoal() - Profile.points }) : '';
+    // 第二关:还差几分可以抽奖。快清完时,剩下的牌不够凑分、但加上清完奖励就够了 → 改说「清完这关就能抽奖」;
+    // 全部清完以后不再显示(结算弹窗里会写)
+    let hint = '';
+    if (cfg.perGroup && gone < S.tiles.length) {
+      const short = spinGoal() - Profile.points;
+      const left = (S.tiles.length - gone) / 3 * cfg.perGroup;   // 剩下的牌还能拿几分
+      hint = left < short && left + cfg.clearBonus >= short ? t('scoreHintClear') : t('scoreHint', { n: short });
+    }
+    el.scoreHint.textContent = hint;
   }
   // 下一次抽奖需要的总积分(50、100、150……)
   const spinGoal = () => (Math.floor(Profile.points / WHEEL_COST) + 1) * WHEEL_COST;
