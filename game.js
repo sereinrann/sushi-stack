@@ -25,27 +25,29 @@
    * tiles       : 目标张数(程序会自动修正成 3 的倍数,实际可能少几张)
    * foodTypes   : 使用几种食物图案(最多 14)
    * friendly    : 0~1,每组 3 张“同时露在外面”的概率(越高越简单;1 = 几乎一眼就能配齐)
+   * friendlyEnd : (可选)拿到最后时的 friendly;比 friendly 小 = 越往后越难
    * mixGroups   : 生成时几组牌交错在一起(1 = 正常;2、3 = 明显更难)
    * area        : 牌堆铺开的范围,单位是“半张牌”。x 0~10 = 6 列,y 0~10 = 6 行
-   * points      : 通关得到的积分(每通关一次都给)
+   * perGroup    : 每消除一组(3 张)得几分(第一关不计分)
+   * clearBonus  : 全部清完再加几分
    * introKey    : 开局时顶部的提示语(文案在 i18n.js)
    * 关卡没有名字,界面上显示「第一关」「第二关」……
    * ========================================================= */
-  // 第二关起难度一下子提上去,之后几关都用同一套配置(8 层、210 张、14 种菜全上、三组牌交错)
-  const HARD = {
-    layers: 8, tiles: 210, foodTypes: 14, friendly: 0.15, mixGroups: 3,
-    area: { minX: 0, maxX: 10, minY: 0, maxY: 10 }
-  };
   const LEVELS = [
     {   // 第一关(第一次玩会有教程):只有两层,每组三张一开始就都露在外面
-      introKey: 'tutorial', points: 10, stars: 1,
+      introKey: 'tutorial', stars: 1,
       layers: 2, tiles: 30, foodTypes: 6, friendly: 1, mixGroups: 1,
       area: { minX: 0, maxX: 10, minY: 2, maxY: 8 }
     },
-    { ...HARD, introKey: 'level2Intro', points: 30, stars: 5 },    // 第二关
-    { ...HARD, introKey: 'level3Intro', points: 50, stars: 5 },    // 第三关
-    { ...HARD, introKey: 'level4Intro', points: 70, stars: 5 },    // 第四关
-    { ...HARD, introKey: 'level5Intro', points: 100, stars: 5 }    // 第五关(最后一关)
+    {   // 第二关:特别难。8 层、210 张、14 种菜全上,三组牌交错;
+        // 开头还算顺手(friendly 0.3),越往后越难(拿到最后降到 0)
+      introKey: 'level2Intro', stars: 5,
+      layers: 8, tiles: 210, foodTypes: 14, friendly: 0.3, friendlyEnd: 0, mixGroups: 3,
+      area: { minX: 0, maxX: 10, minY: 0, maxY: 10 },
+      // 积分:每消除一组 3 张得 1 分(一共 70 组),全部清完再加 30 分 → 清完正好 100 分 = 抽两次;
+      // 满 50 分要消掉 50 组(七成多),越往后牌越难配
+      perGroup: 1, clearBonus: 30
+    }
   ];
 
   /* ---------------------------------------------------------
@@ -420,7 +422,9 @@
     };
     while (order.length < slots.length) {
       const free = freeList();
-      if (free.length >= 3 && Math.random() < friendly) {
+      // friendly 可以是 [开头, 结尾]:按拿到第几张在两者之间渐变
+      const f = Array.isArray(friendly) ? friendly[0] + (friendly[1] - friendly[0]) * order.length / slots.length : friendly;
+      if (free.length >= 3 && Math.random() < f) {
         // 一次从当前露出的牌里挑 3 张作为一组
         shuffle(free).slice(0, 3).forEach((i) => { alive[i] = false; order.push(i); });
       } else {
@@ -439,7 +443,7 @@
   // ③ 按拿取顺序分配图案
   function generateLevel(cfg) {
     const slots = buildSlots(cfg);
-    const order = findRemovalOrder(slots, cfg.friendly);
+    const order = findRemovalOrder(slots, cfg.friendlyEnd != null ? [cfg.friendly, cfg.friendlyEnd] : cfg.friendly);
 
     // 本关使用的图案
     const pool = shuffle(FOOD_IDS.slice()).slice(0, Math.min(cfg.foodTypes, FOOD_IDS.length));
@@ -590,17 +594,29 @@
     el.temp.innerHTML = S.temp.map((id) =>
       miniTileHTML(S.tiles[id].type, 'temp-tile', id)).join('');
     const hide = S.temp.length === 0;
-    if (el.tempArea.hidden !== hide) {
-      el.tempArea.hidden = hide;
-      fitBoard();
-    }
+    if (el.tempArea.hidden !== hide) { el.tempArea.hidden = hide; fitBoard(); }
   }
 
   // 顶栏:关卡名 + 消除进度条
   function renderHeader() {
+    const cfg = LEVELS[S.levelIndex];
     el.levelName.textContent = levelTitle(S.levelIndex);
-    const gone = S.tiles.filter((tl) => tl.status === 'gone').length;
+    const gone = goneCount();
     el.progressFill.style.width = (S.tiles.length ? (gone / S.tiles.length) * 100 : 0) + '%';
+    // 进度条下面(第二关):还差几分可以抽奖
+    el.scoreHint.textContent = cfg.perGroup ? t('scoreHint', { n: spinGoal() - Profile.points }) : '';
+  }
+  // 下一次抽奖需要的总积分(50、100、150……)
+  const spinGoal = () => (Math.floor(Profile.points / WHEEL_COST) + 1) * WHEEL_COST;
+  const goneCount = () => S.tiles.filter((tl) => tl.status === 'gone').length;
+  // 加积分(S.awarded = 本轮一共得了几分);刚好凑满一次抽奖时提示一下
+  function addPoints(n) {
+    if (!n) return;
+    const before = Math.floor(Profile.points / WHEEL_COST);
+    Profile.points += n;
+    S.awarded += n;
+    Profile.save();
+    if (Math.floor(Profile.points / WHEEL_COST) > before && S.inGame) toast(t('spinReady'));
   }
 
   function buildProps() {
@@ -686,7 +702,7 @@
   // 小提示条:放在下方面板(暂存区 / 已选的牌)的正上方,不会挡住格子里的牌
   function toast(text) {
     el.toast.textContent = text;
-    const anchor = el.tempArea.hidden ? el.slotsPanel : el.tempArea;
+    const anchor = el.slotsPanel;
     const gap = el.app.getBoundingClientRect().bottom - anchor.getBoundingClientRect().top;
     if (gap > 0) el.toast.style.bottom = (gap + 8) + 'px';
     el.toast.classList.add('show');
@@ -705,7 +721,7 @@
       levelIndex: idx, tiles, solution,
       conveyor: [], temp: [], capacity: BASE_CAPACITY,
       used: { chopsticks: false, undo: false, shuffle: false, seat: false },
-      eaten: {}, history: [], busy: false, stuck: false, tutor: null
+      eaten: {}, history: [], busy: false, stuck: false, tutor: null, awarded: 0, ruleShown: false
     });
     closeModal();
     hideTileName();
@@ -900,10 +916,18 @@
   }
 
   function onMatched(type) {
+    const cfg = LEVELS[S.levelIndex];
+    addPoints(cfg.perGroup || 0);
+    renderHeader();
     if (S.tutor) {
       // 教程的三张消除了:教程结束
       S.tutor = null;
       showFact(t('tutorDone'), 2600);
+    }
+    // 第一关消掉第一组后:弹出积分规则(每局一次)
+    if (S.levelIndex === 0 && !S.ruleShown && goneCount() < S.tiles.length) {
+      S.ruleShown = true;
+      setTimeout(() => { if (S.inGame && !S.modal) openScoreRule(); }, 500);
     }
     // 全部吃完 → 过关
     if (S.tiles.every((tl) => tl.status === 'gone')) onWin();
@@ -923,7 +947,9 @@
     Store.remove(STORAGE_KEYS.save);
     // 通关:加积分、记下这一关通关过、解锁下一关
     const cfg = LEVELS[S.levelIndex];
-    Profile.points += cfg.points;
+    // 第一关:第一次通关给 points;第二关:按档位给(清完就是最后一档)
+    addPoints(cfg.clearBonus || 0);      // 第二关清完的奖励
+    const earned = S.awarded;
     Profile.progress.cleared[S.levelIndex] = true;
     Profile.progress.unlocked = Math.max(Profile.progress.unlocked, Math.min(LEVELS.length, S.levelIndex + 2));
     Profile.save();
@@ -931,7 +957,7 @@
     // 今日配餐图鉴 = 本局吃掉的菜品;「入座后试试」推荐吃得最多的一道(并列时随机)
     const foods = FOOD_IDS.filter((id) => S.eaten[id]);
     const most = Math.max(...foods.map((id) => S.eaten[id]));
-    S.winData = { foods, pick: randPick(foods.filter((id) => S.eaten[id] === most)), earned: cfg.points };
+    S.winData = { foods, pick: randPick(foods.filter((id) => S.eaten[id] === most)), earned };
     setTimeout(() => { Sound.win(); openWinModal(); }, 350);
   }
 
@@ -1063,6 +1089,8 @@
   function openFailModal() {
     // 还有能腾出位置的道具时,提供“用道具帮一把”
     const canRescue = !S.used.chopsticks || !S.used.seat || (!S.used.undo && S.history.length > 0);
+    const hasTiers = !!LEVELS[S.levelIndex].perGroup;
+    const pct = Math.floor(goneCount() * 100 / S.tiles.length);
     openModal(() => {
       const buttons = [];
       buttons.push({ label: t('retry'), cls: 'btn-primary', onClick: () => startLevel(S.levelIndex) });
@@ -1070,7 +1098,11 @@
       buttons.push({ label: t('home'), onClick: goHome });
       return {
         title: t('failTitle'),
-        body: `<p>${escapeHTML(t('failBody'))}</p>`,
+        body: hasTiers
+          ? `<div class="win-points"><span class="pts-badge">${escapeHTML(t('failPct', { n: pct }))}</span>` +
+            `<span>${escapeHTML(t('failPts', { n: S.awarded }))}</span></div>` +
+            `<p>${escapeHTML(t('scoreHint', { n: spinGoal() - Profile.points }))}</p>`
+          : `<p>${escapeHTML(t('failBody'))}</p>`,
         buttons
       };
     });
@@ -1094,8 +1126,8 @@
       buttons.push({ label: t('home'), onClick: goHome });
       return {
         title: t('winTitle'),
-        body: `<div class="win-points"><span class="pts-badge">${escapeHTML(t('winPoints', { n: earned }))}</span>` +
-          `<span>${escapeHTML(t('winTotal', { n: Profile.points }))}</span></div>` +
+        body: (earned ? `<div class="win-points"><span class="pts-badge">${escapeHTML(t('winPoints', { n: earned }))}</span>` +
+          `<span>${escapeHTML(t('winTotal', { n: Profile.points }))}</span></div>` : '') +
           `<img class="modal-logo" src="assets/logo.svg" data-ph="phLogo" alt="logo">` +
           `<div class="dex-title">${escapeHTML(t('dexTitle'))}</div><div class="dex">${dex}</div>` +
           `<div class="try-line"><span class="today-tag">${escapeHTML(t('todayPick'))}</span>` +
@@ -1103,6 +1135,15 @@
         buttons
       };
     });
+  }
+
+  // 积分规则(第一关消掉第一组后弹出)
+  function openScoreRule() {
+    openModal(() => ({
+      title: t('ruleTitle'),
+      body: `<ul class="score-rule">${t('ruleList').map((s) => `<li>${escapeHTML(s)}</li>`).join('')}</ul>`,
+      buttons: [{ label: t('gotIt'), cls: 'btn-primary', onClick: closeModal }]
+    }));
   }
 
   // 选择关卡:通关上一关才解锁下一关;每关显示难度星星和通关积分
@@ -1116,7 +1157,7 @@
         return `<button class="level-row${locked ? ' is-locked' : ''}" type="button" data-level="${i}"${locked ? ' disabled' : ''}>` +
           `<span class="lr-main"><b>${escapeHTML(levelTitle(i))}</b>` +
           `<span class="lr-stars">${'★'.repeat(cfg.stars)}<s>${'★'.repeat(5 - cfg.stars)}</s></span></span>` +
-          `<span class="lr-side"><em>${escapeHTML(t('levelReward', { n: cfg.points }))}</em><span>${status}</span></span>` +
+          `<span class="lr-side"><em>${cfg.perGroup ? escapeHTML(t('levelRewardMax', { n: cfg.perGroup * cfg.tiles / 3 + cfg.clearBonus })) : escapeHTML(t('levelPractice'))}</em><span>${status}</span></span>` +
           '</button>';
       }).join('');
       return { title: t('pickLevel'), body: `<div class="level-list">${rows}</div>`, buttons: [{ label: t('back'), onClick: closeModal }] };
@@ -1234,7 +1275,7 @@
       levelIndex: S.levelIndex,
       tiles: S.tiles.map((tl) => [tl.type, tl.x, tl.y, tl.layer, tl.status]),
       conveyor: S.conveyor, temp: S.temp, capacity: S.capacity,
-      used: S.used, eaten: S.eaten, solution: S.solution
+      used: S.used, eaten: S.eaten, solution: S.solution, awarded: S.awarded
     };
     try {
       return Store.set(STORAGE_KEYS.save, JSON.stringify(data));
@@ -1259,7 +1300,7 @@
         conveyor: data.conveyor || [], temp: data.temp || [],
         capacity: data.capacity || BASE_CAPACITY,
         used: data.used || {}, eaten: data.eaten || {},
-        history: [], busy: false, stuck: false, tutor: null
+        history: [], busy: false, stuck: false, tutor: null, awarded: data.awarded || 0, ruleShown: true
       });
       return true;
     } catch (e) {
@@ -1351,7 +1392,7 @@
 
   function init() {
     ['app', 'tileName', 'tileNameText', 'screenStart', 'screenGame', 'board', 'boardWrap', 'slots', 'slotsPanel', 'temp', 'tempArea', 'props', 'levelName',
-      'progressFill', 'beltCount', 'btnWheel', 'wheelBadge', 'pointsLine', 'fact', 'toast', 'modal', 'modalCard', 'btnLang', 'btnMute', 'btnStart', 'btnContinue',
+      'progressFill', 'scoreHint', 'beltCount', 'btnWheel', 'wheelBadge', 'pointsLine', 'fact', 'toast', 'modal', 'modalCard', 'btnLang', 'btnMute', 'btnStart', 'btnContinue',
       'btnRules', 'btnPause'].forEach((id) => { el[id] = document.getElementById(id); });
 
     // 图片加载失败 → 占位框(error 事件不冒泡,所以用捕获阶段监听)

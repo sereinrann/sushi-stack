@@ -218,7 +218,7 @@ button:focus:not(:focus-visible) { outline: none; }
   border-bottom: 1px solid var(--border);
   box-shadow: inset 0 3px 0 var(--brand-red);
 }
-.level-info { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.level-info { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .level-name {
   font-family: var(--display);
   font-size: 17px;
@@ -228,7 +228,12 @@ button:focus:not(:focus-visible) { outline: none; }
   text-overflow: ellipsis;
   max-width: 100%;
 }
-.progress { width: 110px; height: 4px; margin-top: 2px; border-radius: 2px; background: #EEE9E3; overflow: hidden; }
+.progress { position: relative; width: 150px; height: 6px; margin-top: 1px; border-radius: 3px; background: #EEE9E3; overflow: hidden; }
+/* 积分规则浮窗 */
+.score-rule { margin: 0; padding-left: 18px; text-align: left; font-size: 15px; line-height: 1.6; }
+.score-rule li::marker { color: var(--brand-red); }
+.score-rule b { color: var(--brand-red); }
+.score-hint { height: 14px; font-size: 11px; font-weight: 700; line-height: 14px; color: var(--brand-red); white-space: nowrap; }
 .progress i { display: block; height: 100%; width: 0; border-radius: 2px; background: var(--brand-red); transition: width 200ms; }
 
 /* 牌堆区域:左右各留 16px */
@@ -345,21 +350,20 @@ button:focus:not(:focus-visible) { outline: none; }
   .tile-name > .tn-touch { display: flex; }
 }
 
-/* ---------- 暂存区:平时隐藏 ---------- */
+/* ---------- 暂存区:平时隐藏;出现时放在「已选的牌」标题这一行的中间,不挤牌堆 ---------- */
 .temp-area {
-  flex: none;
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin: 0 16px 8px;
-  padding: 6px 12px;
-  border-radius: 12px;
-  background: var(--panel);
-  border: 1px solid var(--border);
+  gap: 6px;
+  margin: -6px auto -6px 10px;   /* 上下负边距:小牌比标题高一点,行高基本不变 */
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--bg);
 }
-.temp-label { font-family: var(--display); font-size: 12px; font-weight: 800; color: var(--text-soft); white-space: nowrap; }
-.temp-slots { display: flex; gap: 8px; }
-.temp-tile { width: 40px; --s: calc(40 / 56); cursor: pointer; }
+.temp-area[hidden] { display: none; }
+.temp-label { font-family: var(--display); font-size: 11px; font-weight: 800; color: var(--text-soft); white-space: nowrap; }
+.temp-slots { display: flex; gap: 5px; }
+.temp-tile { width: 30px; --s: calc(30 / 56); cursor: pointer; }
 
 /* ---------- 下方格子:点到的牌原样移到这里 ---------- */
 .slots-panel {

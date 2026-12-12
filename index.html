@@ -53,6 +53,7 @@
       <div class="level-info">
         <div id="levelName" class="level-name"></div>
         <div class="progress"><i id="progressFill"></i></div>
+        <div id="scoreHint" class="score-hint"></div>
       </div>
       <div></div>
     </header>
@@ -69,15 +70,17 @@
       <span id="tileNameText" class="tn-text"></span>
     </div>
 
-    <!-- 暂存区:平时隐藏,用了「加双筷子」才出现 -->
-    <div id="tempArea" class="temp-area" hidden>
-      <span class="temp-label" data-i18n="tempLabel"></span>
-      <div id="temp" class="temp-slots"></div>
-    </div>
-
     <!-- 下方格子:点到的牌原样移到这里(和牌堆里的样子完全一样),凑齐 3 张一样的就消除 -->
     <div id="slotsPanel" class="slots-panel">
-      <div class="slots-head"><b data-i18n="beltLabel"></b><span id="beltCount" class="belt-count"></span></div>
+      <div class="slots-head">
+        <b data-i18n="beltLabel"></b>
+        <!-- 暂存区:平时隐藏,用了「加双筷子」才出现;放在这一行里,不占牌堆的高度 -->
+        <div id="tempArea" class="temp-area" hidden>
+          <span class="temp-label" data-i18n="tempLabel"></span>
+          <div id="temp" class="temp-slots"></div>
+        </div>
+        <span id="beltCount" class="belt-count"></span>
+      </div>
       <div id="slots" class="slots"></div>
     </div>
 
