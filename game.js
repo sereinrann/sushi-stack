@@ -604,7 +604,8 @@
     const gone = goneCount();
     el.progressFill.style.width = (S.tiles.length ? (gone / S.tiles.length) * 100 : 0) + '%';
     // 进度条下面(第二关):还差几分可以抽奖
-    el.scoreHint.textContent = cfg.perGroup ? t('scoreHint', { n: spinGoal() - Profile.points }) : '';
+    // 全部清完以后不再显示(清完奖励的分已经加上,结算弹窗里会写)
+    el.scoreHint.textContent = cfg.perGroup && gone < S.tiles.length ? t('scoreHint', { n: spinGoal() - Profile.points }) : '';
   }
   // 下一次抽奖需要的总积分(50、100、150……)
   const spinGoal = () => (Math.floor(Profile.points / WHEEL_COST) + 1) * WHEEL_COST;
@@ -949,6 +950,7 @@
     const cfg = LEVELS[S.levelIndex];
     // 第一关:第一次通关给 points;第二关:按档位给(清完就是最后一档)
     addPoints(cfg.clearBonus || 0);      // 第二关清完的奖励
+    renderHeader();
     const earned = S.awarded;
     Profile.progress.cleared[S.levelIndex] = true;
     Profile.progress.unlocked = Math.max(Profile.progress.unlocked, Math.min(LEVELS.length, S.levelIndex + 2));
