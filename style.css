@@ -98,6 +98,9 @@ button:focus:not(:focus-visible) { outline: none; }
   cursor: pointer;
 }
 .icon-btn svg { display: block; }
+/* 游戏页左上:暂停按钮旁边放一个小的寿司郎 Logo(原色红) */
+.hdr-left { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.hdr-logo { display: block; width: 34px; height: 32px; object-fit: contain; }
 
 /* 右上角工具栏:开始页在红色招牌上用白色,游戏页用深色 */
 .toolbar {

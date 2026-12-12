@@ -8,7 +8,7 @@
   <title>寿司郎消消乐 / Sushi Stack</title>
   <meta http-equiv="Cache-Control" content="no-cache">
   <!-- 文件后面的 ?v=数字:每次更新改一下,手机就不会继续用缓存里的旧文件 -->
-  <link rel="stylesheet" href="style.css?v=20261213c">
+  <link rel="stylesheet" href="style.css?v=20261213d">
 </head>
 <body>
 <div id="app">
@@ -47,11 +47,14 @@
 
   <!-- ===== 游戏页 ===== -->
   <section id="screenGame" class="screen">
-    <!-- 顶栏:暂停 | 关卡号 + 关卡名 + 进度线 | (右侧是工具栏) -->
+    <!-- 顶栏:暂停 + 寿司郎 Logo | 关卡号 + 进度线 + 抽奖提示 | (右侧是工具栏) -->
     <header class="game-header">
-      <button id="btnPause" class="icon-btn" type="button" aria-label="pause">
-        <svg viewBox="0 0 20 20" width="20" height="20"><rect x="4" y="3" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="12" y="3" width="4" height="14" rx="1.5" fill="currentColor"/></svg>
-      </button>
+      <div class="hdr-left">
+        <button id="btnPause" class="icon-btn" type="button" aria-label="pause">
+          <svg viewBox="0 0 20 20" width="20" height="20"><rect x="4" y="3" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="12" y="3" width="4" height="14" rx="1.5" fill="currentColor"/></svg>
+        </button>
+        <img class="hdr-logo" src="assets/logo.svg" alt="Sushiro">
+      </div>
       <div class="level-info">
         <div id="levelName" class="level-name"></div>
         <div class="progress"><i id="progressFill"></i></div>
@@ -99,7 +102,7 @@
   <div id="modal" class="modal" hidden><div id="modalCard" class="modal-card"></div></div>
 </div>
 
-<script src="i18n.js?v=20261213c"></script>
-<script src="game.js?v=20261213c"></script>
+<script src="i18n.js?v=20261213d"></script>
+<script src="game.js?v=20261213d"></script>
 </body>
 </html>
