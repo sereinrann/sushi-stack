@@ -1,0 +1,6 @@
+# 本机预览服务器的配置,不用上传
+.claude/
+.DS_Store
+# 截图只上传最新一版
+screenshots/*
+!screenshots/v4-*

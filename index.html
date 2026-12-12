@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <!-- 移动端视口:禁止双击缩放,适配刘海屏 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#B81D23">
+  <title>寿司郎消消乐 / Sushi Stack</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== 右上角常驻工具栏:语言切换 + 静音(开始页在红色招牌上是白色,游戏页是深色) ===== -->
+  <div class="toolbar">
+    <button id="btnLang" class="icon-btn lang-btn" type="button" aria-label="中文 / English">
+      <span data-lang="zh">中</span>/<span data-lang="en">EN</span>
+    </button>
+    <button id="btnMute" class="icon-btn" type="button" aria-label="sound"></button>
+  </div>
+
+  <!-- ===== 开始页 ===== -->
+  <section id="screenStart" class="screen is-active">
+    <!-- 红色招牌区:白色 Logo + 游戏名(像门店招牌) -->
+    <div class="hero">
+      <p class="hero-welcome" data-i18n="welcome"></p>
+      <!-- 寿司郎 Logo(assets/logo.svg,来自维基共享资源;在红底上用滤镜显示成白色;缺失时显示虚线占位框) -->
+      <img class="logo" src="assets/logo.svg" data-ph="phLogo" alt="logo">
+      <h1 class="title"><span data-i18n="title"></span><small data-i18n="titleSub"></small></h1>
+    </div>
+    <div class="start-body">
+      <p class="subtitle" data-i18n="subtitle"></p>
+      <div class="start-actions">
+        <button id="btnStart" class="btn btn-primary btn-big" type="button" data-i18n="start"></button>
+        <button id="btnContinue" class="btn btn-secondary" type="button" data-i18n="continue" hidden></button>
+        <button id="btnRules" class="btn btn-secondary" type="button" data-i18n="rules"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 游戏页 ===== -->
+  <section id="screenGame" class="screen">
+    <!-- 顶栏:暂停 | 关卡号 + 关卡名 + 进度线 | (右侧是工具栏) -->
+    <header class="game-header">
+      <button id="btnPause" class="icon-btn" type="button" aria-label="pause">
+        <svg viewBox="0 0 20 20" width="20" height="20"><rect x="4" y="3" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="12" y="3" width="4" height="14" rx="1.5" fill="currentColor"/></svg>
+      </button>
+      <div class="level-info">
+        <div id="levelNo" class="level-no"></div>
+        <div id="levelName" class="level-name"></div>
+        <div class="progress"><i id="progressFill"></i></div>
+      </div>
+      <div></div>
+    </header>
+
+
+    <!-- 牌堆:#board 用 transform 缩放以适配不同屏幕 -->
+    <div id="boardWrap" class="board-wrap"><div id="board" class="board"></div></div>
+
+    <!-- 菜名:固定在牌堆正下方的一行,不会挡住牌。平时是淡淡的提示;
+         电脑上鼠标停在牌上、手机上长按牌时,换成「菜名 · 盘子」 -->
+    <div id="tileName" class="tile-name" aria-live="polite">
+      <span class="tn-hint tn-mouse" data-i18n="tileNameHint"></span>
+      <span class="tn-hint tn-touch" data-i18n="tileNameHintTouch"></span>
+      <span id="tileNameText" class="tn-text"></span>
+    </div>
+
+    <!-- 暂存区:平时隐藏,用了「加双筷子」才出现 -->
+    <div id="tempArea" class="temp-area" hidden>
+      <span class="temp-label" data-i18n="tempLabel"></span>
+      <div id="temp" class="temp-slots"></div>
+    </div>
+
+    <!-- 下方格子:点到的牌原样移到这里(和牌堆里的样子完全一样),凑齐 3 张一样的就消除 -->
+    <div id="slotsPanel" class="slots-panel">
+      <div class="slots-head"><b data-i18n="beltLabel"></b><span id="beltCount" class="belt-count"></span></div>
+      <div id="slots" class="slots"></div>
+    </div>
+
+    <!-- 道具栏:做成店里点餐平板的样子(四个按钮由 game.js 生成) -->
+    <div class="props-panel">
+      <div class="props-head"><b data-i18n="propsTitle"></b><span data-i18n="propsHint"></span></div>
+      <div id="props" class="props"></div>
+    </div>
+  </section>
+
+  <!-- ===== 浮层 ===== -->
+  <div id="fact" class="fact-bubble"></div>
+  <div id="toast" class="toast"></div>
+  <div id="combo" class="combo"><div class="combo-text" data-i18n="combo"></div></div>
+  <div id="modal" class="modal" hidden><div id="modalCard" class="modal-card"></div></div>
+</div>
+
+<script src="i18n.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
