@@ -304,7 +304,7 @@
   /* ---------------------------------------------------------
    * 积分转盘:每转一次花 50 积分,8 格概率相同。
    * 奖品是实物:转到以后把页面给店员看,找店员兑换:
-   *   'sushi' = 随机送一盘寿司(14 种里随机一种);其余是 4 种小玩具(都不画角色)
+   *   'sushi' = 随机寿司(不指定种类,店员给);其余是 4 种小玩具(都不画角色)
    * --------------------------------------------------------- */
   const WHEEL_COST = 50;
   const TOYS = [
@@ -1168,7 +1168,7 @@
   function spinWheel() {
     if (wheelState.spinning || Profile.points < WHEEL_COST) return;
     const k = Math.floor(Math.random() * WHEEL.length);          // 每格概率相同
-    const prize = WHEEL[k] === 'sushi' ? { kind: 'food', id: randPick(FOOD_IDS) } : { kind: 'toy', id: WHEEL[k] };
+    const prize = WHEEL[k] === 'sushi' ? { kind: 'sushi' } : { kind: 'toy', id: WHEEL[k] };
     Profile.points -= WHEEL_COST;
     Profile.save();
     const seg = 360 / WHEEL.length;
@@ -1226,8 +1226,11 @@
   function wheelResultHTML() {
     const p = wheelState.last;
     if (!p) return '';
-    const icon = p.kind === 'food' ? miniTileHTML(p.id, 'prize-tile') : `<span class="prize-toy">${toySVG(p.id)}</span>`;
-    const name = p.kind === 'food' ? t('prizeSushi', { name: foodName(p.id) }) : t('toy_' + p.id);
+    // 随机寿司:不显示具体是哪一种,图标用转盘红格上的那个
+    const icon = p.kind === 'sushi'
+      ? `<span class="prize-toy prize-sushi"><svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="${D}" stroke-width="${SW}" stroke-linejoin="round" stroke-linecap="round">${FOOD_BY_ID.salmon.svg}</g></svg></span>`
+      : `<span class="prize-toy">${toySVG(p.id)}</span>`;
+    const name = p.kind === 'sushi' ? t('wheelSegSushi') : t('toy_' + p.id);
     return `${icon}<div class="prize-text"><b>${escapeHTML(t('wheelGot', { name }))}</b><span>${escapeHTML(t('wheelSaved'))}</span></div>`;
   }
 

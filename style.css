@@ -695,7 +695,8 @@ button:focus:not(:focus-visible) { outline: none; }
 .wheel-result { min-height: 60px; display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 10px; text-align: left; }
 .prize-text b { display: block; font-family: var(--display); font-size: 16px; font-weight: 900; color: var(--brand-red); }
 .prize-text span { font-size: 12px; color: var(--text-soft); }
-.prize-tile { flex: none; width: 44px; --s: calc(44 / 56); }
+.prize-sushi { padding: 4px; border-radius: 50%; background: #B81D23; }
+.prize-sushi svg { width: 40px; height: 40px; padding: 4px; border-radius: 50%; background: #FFFFFF; }
 .prize-toy { display: block; flex: none; }
 .prize-toy svg { display: block; width: 48px; height: 48px; }
 .wheel-note { margin: 8px 0 0; font-size: 11px; line-height: 1.5; color: var(--text-soft); }
