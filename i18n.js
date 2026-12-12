@@ -1,6 +1,6 @@
 /* =========================================================
  * 寿司郎消消乐 / Sushi Stack — 中英文文案
- * 所有界面文字、小知识、结算文案都在这里改。
+ * 所有界面文字、结算文案都在这里改。
  * {n}、{name} 这类花括号是占位符,会被程序替换成数字或名字,请保留。
  * 注意:文案里不要出现“排队”“过号”“等太久”等让人焦虑的说法。
  * ========================================================= */
@@ -22,14 +22,13 @@ window.I18N = {
       '三张同款菜品就能消除;每道菜都对应寿司郎的一种盘子,颜色见下方图例。',
       '下方 7 格都放满就要再来一轮,慢慢挑不着急~',
       '道具每关各能用 1 次:加双筷子(夹 3 张到暂存区)、喝口茶(撤回一步)、芥末冲一下(打乱牌堆)、加一个座位(下方多 1 格)。',
+      '一共 5 关,一关比一关难;通关拿积分:第一关 10 分,之后 30、50、70、100 分。',
+      '每攒满 50 积分可以转一次积分转盘,奖品是实物,转到后找店员兑换。',
       '中途离开也没关系,进度会自动存好,回来点「继续上次的进度」就行。'
     ],
     gotIt: '知道啦',
 
-    level1Name: '开胃小菜',
-    level2Name: '豪华拼盘',
-    levelLabel: '第 {n} 关 · {name}',
-    levelNo: '第 {n} 关',
+    levelTitle: '第{n}关',
     beltLabel: '已选的牌',
     beltCount: '已放 {n} / {cap} 格',
     tempLabel: '暂存区',
@@ -56,9 +55,17 @@ window.I18N = {
     toastSeat: '多了一个座位!',
     toastLoadFail: '上次的进度读不出来,我们重新开始吧~',
     tutorial: '点亮着的寿司,凑齐 3 张一样的就会被吃掉哦~',
-    level2Intro: '豪华拼盘开始啦!留意被压住的牌~',
+    level2Intro: '第二关开始啦!留意被压住的牌~',
+    level3Intro: '第三关:牌更多了,慢慢挑~',
+    level4Intro: '第四关:层数更多,先拿上面的牌~',
+    level5Intro: '最后一关!道具留到关键时刻再用~',
+    tutorTag: '教程',
+    tutor1: '点一下发光的寿司,它会移到下方格子里',
+    tutor2: '再点一张一样的~',
+    tutor3: '凑齐 3 张一样的,就会消除!',
+    tutorDone: '消除啦!剩下的自己试试吧~',
+    tutorFirst: '先跟着教程点完这三张吧~',
 
-    factPrefix: '小知识',
 
     winTitle: '完美配餐！待会儿入座就点这几盘吧～',
     tryThis: '入座后试试：{name}',
@@ -77,29 +84,40 @@ window.I18N = {
     resume: '继续',
     restart: '这一关重新开始',
 
+    pickLevel: '选择关卡',
+    levelReward: '+{n} 分',
+    levelLocked: '通关{name}解锁',
+    levelCleared: '已通关',
+    back: '返回',
+
+    wheel: '积分转盘',
+    myPoints: '我的积分 {n} 分 · 每 {cost} 分可以转一次转盘',
+    winPoints: '+{n} 积分',
+    winTotal: '现有 {n} 分',
+    wheelGo: '去积分转盘(可转 {n} 次)',
+    wheelPoints: '我的积分 {n} 分',
+    wheelSpin: '转一次(花 {n} 分)',
+    wheelNeed: '再得 {n} 分就能转啦',
+    wheelSpinning: '转呀转~',
+    wheelNote: '奖品是实物,转到后把这个页面给店员看,就能兑换~',
+    wheelGot: '获得:{name}!',
+    wheelSaved: '把这个页面给店员看,找店员兑换',
+    wheelSegSushi: '随机寿司',
+    prizeSushi: '{name}一盘',
+    toy_capsule: '扭蛋小玩具',
+    toy_keychain: '寿司钥匙扣',
+    toy_rest: '小鱼筷架',
+    toy_eraser: '寿司橡皮擦',
+    toySeg_capsule: '扭蛋',
+    toySeg_keychain: '钥匙扣',
+    toySeg_rest: '筷架',
+    toySeg_eraser: '橡皮擦',
+
 
     phLogo: '寿司郎 Logo 放这里\nassets/logo.svg',
     tipBlocked: '(被压住啦)',
     tileNameHint: '鼠标停在牌上,这里会显示菜名',
-    tileNameHintTouch: '长按牌,这里会显示菜名',
-
-    /* 14 种食物的小知识(菜名在 game.js 的 FOODS 配置里) */
-    foods: {
-      salmon:      { facts: ['三文鱼的橙色来自它吃下的小虾等甲壳类。', '炙烤三文鱼的油脂一化开,香气会加倍。'] },
-      tuna:        { facts: ['金枪鱼肚子上的「大腹」油脂最丰富。', '「赤身」是金枪鱼的红肉部分,口感清爽。'] },
-      shrimp:      { facts: ['甜虾要趁冰凉吃最甜。', '生甜虾吃起来软糯黏口,越嚼越甜。'] },
-      eel:         { facts: ['鳗鱼的酱汁是用酱油和味醂慢慢熬出来的。', '日本有在盛夏「土用丑日」吃鳗鱼的习俗。'] },
-      tamago:      { facts: ['玉子烧是把薄薄的蛋液一层层卷起来做成的。', '玉子烧中间那条黑色带子是海苔。'] },
-      ikura:       { facts: ['「军舰」这个名字,是因为海苔围起来像一艘小船。', '鲑鱼籽会在嘴里一颗颗爆开。'] },
-      avocado:     { facts: ['牛油果口感绵密,有「森林黄油」的外号。', '牛油果卷先在海外流行,后来才常见于日本寿司店。'] },
-      inari:       { facts: ['稻荷寿司用甜咸口的油豆腐皮包着醋饭。', '名字来自稻荷神社,传说狐狸最爱吃油豆腐。'] },
-      udon:        { facts: ['乌冬面又粗又弹,越嚼越有劲。', '日本香川县被叫作「乌冬县」。'] },
-      chawanmushi: { facts: ['茶碗蒸是日式蒸蛋,要用小勺子舀着吃。', '茶碗蒸里常藏着虾仁、银杏这些小惊喜。'] },
-      karaage:     { facts: ['炸鸡块挤一点柠檬汁会更清爽。', '日式炸鸡块通常会先用酱油和姜腌一下。'] },
-      pudding:     { facts: ['布丁顶上的焦糖,其实就是把糖慢慢加热变成的。', '冰过的布丁口感更滑嫩。'] },
-      matcha:      { facts: ['抹茶是把整片茶叶磨成的细粉。', '抹茶微微的苦,和甜甜的冰淇淋是绝配。'] },
-      dorayaki:    { facts: ['铜锣烧因为长得像一面铜锣而得名。', '铜锣烧中间夹的是甜甜的红豆馅。'] }
-    }
+    tileNameHintTouch: '长按牌,这里会显示菜名'
   },
 
   en: {
@@ -119,14 +137,13 @@ window.I18N = {
       'Any 3 of the same dish clear. Each dish belongs to a Sushiro plate color (see the legend below).',
       'If all 7 slots fill up, you start a fresh round — take your time~',
       'Each item works once per stage: Chopsticks (move 3 tiles to the holding area), Sip of Tea (undo), Wasabi Kick (shuffle), Extra Seat (+1 slot).',
+      'There are 5 stages, each harder than the last. Clearing one earns points: 10, then 30, 50, 70 and 100.',
+      'Every 50 points gets you one spin of the Prize Wheel. Prizes are real — show the staff to redeem.',
       "Need to step away? Progress saves automatically — tap \"Continue Last Game\" when you're back."
     ],
     gotIt: 'Got it',
 
-    level1Name: 'Appetizer',
-    level2Name: "Deluxe Platter",
-    levelLabel: 'Stage {n} · {name}',
-    levelNo: 'STAGE {n}',
+    levelTitle: 'Stage {n}',
     beltLabel: 'PICKED',
     beltCount: '{n} / {cap} slots',
     tempLabel: 'Holding',
@@ -153,11 +170,19 @@ window.I18N = {
     toastSeat: 'One more slot!',
     toastLoadFail: "Couldn't read the last save — let's start fresh~",
     tutorial: 'Tap the bright sushi — 3 of a kind get eaten!',
-    level2Intro: "Deluxe Platter begins! Watch the covered tiles~",
+    level2Intro: 'Stage 2 begins! Watch the covered tiles~',
+    level3Intro: 'Stage 3: more tiles — take your time~',
+    level4Intro: 'Stage 4: more layers — clear the top ones first~',
+    level5Intro: 'Final stage! Save your items for the right moment~',
+    tutorTag: 'Tutorial',
+    tutor1: 'Tap the glowing sushi — it moves into the slots below',
+    tutor2: 'Now tap another one just like it~',
+    tutor3: 'Get 3 of a kind and they clear!',
+    tutorDone: 'Cleared! Now try the rest yourself~',
+    tutorFirst: 'Finish the 3 tutorial taps first~',
 
-    factPrefix: 'Fun fact',
 
-    winTitle: "Perfect combo! Order these when you're seated~",
+    winTitle: "Perfect plates! Order these when you're seated~",
     tryThis: "Try this once you're seated: {name}",
     todayPick: "TODAY'S PICK",
     dexTitle: "Today's Plate Collection",
@@ -174,27 +199,39 @@ window.I18N = {
     resume: 'Resume',
     restart: 'Restart this stage',
 
+    pickLevel: 'Choose a Stage',
+    levelReward: '+{n} pts',
+    levelLocked: 'Clear {name} to unlock',
+    levelCleared: 'Cleared',
+    back: 'Back',
+
+    wheel: 'Prize Wheel',
+    myPoints: 'My points: {n} · {cost} per wheel spin',
+    winPoints: '+{n} points',
+    winTotal: 'Total: {n}',
+    wheelGo: 'Prize Wheel (spins: {n})',
+    wheelPoints: 'My points: {n}',
+    wheelSpin: 'Spin ({n} pts)',
+    wheelNeed: '{n} more points to spin',
+    wheelSpinning: 'Spinning~',
+    wheelNote: 'Prizes are real! Show this page to the staff to redeem~',
+    wheelGot: 'You got: {name}!',
+    wheelSaved: 'Show this page to the staff to redeem',
+    wheelSegSushi: 'Sushi',
+    prizeSushi: 'a plate of {name}',
+    toy_capsule: 'Capsule Toy',
+    toy_keychain: 'Sushi Keychain',
+    toy_rest: 'Fish Chopstick Rest',
+    toy_eraser: 'Sushi Eraser',
+    toySeg_capsule: 'Capsule',
+    toySeg_keychain: 'Keychain',
+    toySeg_rest: 'Rest',
+    toySeg_eraser: 'Eraser',
+
 
     phLogo: 'Sushiro logo here\nassets/logo.svg',
     tipBlocked: ' (covered)',
     tileNameHint: 'Hover over a tile to see the dish',
-    tileNameHintTouch: 'Press and hold a tile to see the dish',
-
-    foods: {
-      salmon:      { facts: ['Salmon gets its orange color from the tiny shrimp-like creatures it eats.', 'Searing salmon melts its fat and doubles the aroma.'] },
-      tuna:        { facts: ['Otoro, the tuna belly, is the richest and fattiest cut.', 'Akami is lean red tuna with a clean, fresh taste.'] },
-      shrimp:      { facts: ['Sweet shrimp tastes sweetest when nicely chilled.', 'Raw sweet shrimp is soft and gets sweeter as you chew.'] },
-      eel:         { facts: ['Eel sauce is slowly simmered from soy sauce and mirin.', 'In Japan, people eat eel on a midsummer day called Doyo no Ushi no Hi.'] },
-      tamago:      { facts: ['Tamagoyaki is rolled up layer by layer from thin sheets of egg.', 'The black band around tamago is a strip of nori.'] },
-      ikura:       { facts: ['"Gunkan" means battleship — the nori wrap looks like a little boat.', 'Salmon roe pops in your mouth one pearl at a time.'] },
-      avocado:     { facts: ['Avocado is so creamy it is nicknamed "butter of the forest".', 'Avocado rolls got popular overseas before showing up in Japan.'] },
-      inari:       { facts: ['Inari wraps sushi rice in a sweet-savory fried tofu pouch.', 'It is named after Inari shrines — foxes are said to love fried tofu.'] },
-      udon:        { facts: ['Udon noodles are thick and chewy.', 'Kagawa Prefecture is nicknamed "Udon Prefecture".'] },
-      chawanmushi: { facts: ['Chawanmushi is a silky steamed egg custard eaten with a spoon.', 'Little surprises like shrimp or ginkgo nuts hide inside.'] },
-      karaage:     { facts: ['A squeeze of lemon makes karaage taste brighter.', 'Karaage is usually marinated in soy sauce and ginger first.'] },
-      pudding:     { facts: ['The caramel on top is just sugar heated until golden.', 'Chilled pudding is extra smooth.'] },
-      matcha:      { facts: ['Matcha is made by grinding whole tea leaves into powder.', "Matcha's gentle bitterness pairs perfectly with sweet ice cream."] },
-      dorayaki:    { facts: ['Dorayaki is named after its gong-like shape ("dora" means gong).', 'Dorayaki is filled with sweet red bean paste.'] }
-    }
+    tileNameHintTouch: 'Press and hold a tile to see the dish'
   }
 };

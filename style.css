@@ -219,7 +219,6 @@ button:focus:not(:focus-visible) { outline: none; }
   box-shadow: inset 0 3px 0 var(--brand-red);
 }
 .level-info { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; }
-.level-no { font-family: var(--display); font-size: 11px; font-weight: 800; letter-spacing: .06em; color: var(--brand-red); }
 .level-name {
   font-family: var(--display);
   font-size: 17px;
@@ -287,6 +286,18 @@ button:focus:not(:focus-visible) { outline: none; }
   0%, 100% { transform: translateX(0); }
   33% { transform: translateX(-2px); }
   66% { transform: translateX(2px); }
+}
+
+/* 芥末冲一下:一道淡淡的芥末绿从左往右扫过牌堆(game.js 用动画移动它的背景位置) */
+.wasabi-sweep {
+  position: absolute;
+  inset: -6px;
+  z-index: 200;            /* 盖在所有牌上面 */
+  pointer-events: none;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(140, 190, 60, 0), rgba(140, 190, 60, .42) 50%, rgba(140, 190, 60, 0)) no-repeat;
+  background-size: 50% 100%;
+  background-position: -100% 0;
 }
 
 /* 移向下方格子的牌“替身”:和原来的牌一模一样,只是位置和大小在变 */
@@ -621,6 +632,86 @@ button:focus:not(:focus-visible) { outline: none; }
 /* 结算页 Logo(原色,放在白色卡片上) */
 .modal-logo { display: block; width: 84px; height: 84px; margin: 0 auto 8px; object-fit: contain; }
 .modal-logo.ph { font-size: 12px; }
+
+/* ---------- 首页:积分转盘 + 玩法说明并排,下面一行写积分 ---------- */
+.start-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.start-row .btn { position: relative; padding-left: 8px; padding-right: 8px; }
+.btn-badge {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--brand-red);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 22px;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.points-line { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-soft); text-align: center; }
+.btn:disabled { opacity: .45; cursor: default; transform: none; box-shadow: none; }
+
+/* ---------- 选择关卡 ---------- */
+.level-list { display: flex; flex-direction: column; gap: 8px; }
+.level-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: #FFFFFF;
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.level-row:not(:disabled):active { border-color: var(--brand-red); background: #FFF6F6; }
+.level-row.is-locked { background: var(--bg); cursor: default; }
+.level-row.is-locked .lr-main,
+.level-row.is-locked em { opacity: .45; }
+.lr-main { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.lr-main b { font-family: var(--display); font-size: 17px; font-weight: 900; }
+.lr-stars { font-size: 12px; letter-spacing: 2px; color: var(--brand-red); }
+.lr-stars s { text-decoration: none; color: #E4DED7; }
+.lr-side { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-size: 11px; color: var(--text-soft); }
+.lr-side em { font-style: normal; font-family: var(--display); font-size: 16px; font-weight: 900; color: var(--brand-red); }
+.lr-side i { font-style: normal; font-weight: 700; color: var(--text); }
+.lr-side i::before { content: "✓ "; color: var(--brand-red); }
+
+/* ---------- 过关弹窗里的积分 ---------- */
+.win-points { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 10px; font-size: 13px; color: var(--text-soft); }
+.pts-badge { padding: 3px 12px; border-radius: 999px; background: var(--brand-red); color: #FFFFFF; font-family: var(--display); font-size: 15px; font-weight: 900; }
+
+/* ---------- 积分转盘 ---------- */
+.wheel-points { margin: -2px 0 8px; font-family: var(--display); font-size: 14px; font-weight: 800; color: var(--text); }
+.wheel-wrap { width: min(250px, 72vw); margin: 0 auto; }
+.wheel { display: block; width: 100%; height: auto; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .12)); }
+.wheel-disc { transform-origin: 120px 120px; }
+.wheel-result { min-height: 60px; display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 10px; text-align: left; }
+.prize-text b { display: block; font-family: var(--display); font-size: 16px; font-weight: 900; color: var(--brand-red); }
+.prize-text span { font-size: 12px; color: var(--text-soft); }
+.prize-tile { flex: none; width: 44px; --s: calc(44 / 56); }
+.prize-toy { display: block; flex: none; }
+.prize-toy svg { display: block; width: 48px; height: 48px; }
+.wheel-note { margin: 8px 0 0; font-size: 11px; line-height: 1.5; color: var(--text-soft); }
+
+
+/* ---------- 第一关教程:要点的那张牌外面一圈品牌红光圈,轻轻呼吸 ---------- */
+.tile.tutor-target { z-index: 999 !important; }
+.tile.tutor-target .face {
+  outline: 3px solid var(--brand-red);
+  outline-offset: 2px;
+  animation: tutorPulse 1.1s ease-in-out infinite;
+}
+@keyframes tutorPulse {
+  0%, 100% { box-shadow: 0 4px 0 var(--tile-edge), 0 0 0 5px rgba(184, 29, 35, .3); }
+  50% { box-shadow: 0 4px 0 var(--tile-edge), 0 0 0 14px rgba(184, 29, 35, 0); }
+}
 
 /* 图标检验用(SushiStack.iconSheet()) */
 .icon-sheet { position: fixed; inset: auto 0 0 0; z-index: 99; background: #fff; padding: 8px; display: flex; flex-wrap: wrap; gap: 4px; }

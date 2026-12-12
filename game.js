@@ -27,26 +27,34 @@
    * friendly    : 0~1,每组 3 张“同时露在外面”的概率(越高越简单;1 = 几乎一眼就能配齐)
    * mixGroups   : 生成时几组牌交错在一起(1 = 正常;2、3 = 明显更难)
    * area        : 牌堆铺开的范围,单位是“半张牌”。x 0~10 = 6 列,y 0~10 = 6 行
+   * points      : 通关得到的积分(每通关一次都给)
+   * introKey    : 开局时顶部的提示语(文案在 i18n.js)
+   * 关卡没有名字,界面上显示「第一关」「第二关」……
    * ========================================================= */
   const LEVELS = [
-    {
-      nameKey: 'level1Name',            // 第一关「开胃小菜」(教学关)
-      introKey: 'tutorial',
-      layers: 2,
-      tiles: 30,
-      foodTypes: 6,
-      friendly: 1,
-      mixGroups: 1,
+    {   // 第一关(第一次玩会有教程):只有两层,每组三张一开始就都露在外面
+      introKey: 'tutorial', points: 10,
+      layers: 2, tiles: 30, foodTypes: 6, friendly: 1, mixGroups: 1,
       area: { minX: 0, maxX: 10, minY: 2, maxY: 8 }
     },
-    {
-      nameKey: 'level2Name',            // 第二关「豪华拼盘」
-      introKey: 'level2Intro',
-      layers: 6,
-      tiles: 135,
-      foodTypes: 14,
-      friendly: 0.7,
-      mixGroups: 1,
+    {   // 第二关
+      introKey: 'level2Intro', points: 30,
+      layers: 4, tiles: 63, foodTypes: 9, friendly: 0.85, mixGroups: 1,
+      area: { minX: 0, maxX: 10, minY: 0, maxY: 10 }
+    },
+    {   // 第三关
+      introKey: 'level3Intro', points: 50,
+      layers: 5, tiles: 90, foodTypes: 11, friendly: 0.7, mixGroups: 1,
+      area: { minX: 0, maxX: 10, minY: 0, maxY: 10 }
+    },
+    {   // 第四关:开始有两组牌交错在一起
+      introKey: 'level4Intro', points: 70,
+      layers: 6, tiles: 117, foodTypes: 13, friendly: 0.55, mixGroups: 2,
+      area: { minX: 0, maxX: 10, minY: 0, maxY: 10 }
+    },
+    {   // 第五关(最后一关)
+      introKey: 'level5Intro', points: 100,
+      layers: 7, tiles: 144, foodTypes: 14, friendly: 0.4, mixGroups: 2,
       area: { minX: 0, maxX: 10, minY: 0, maxY: 10 }
     }
   ];
@@ -68,8 +76,7 @@
   const BASE_CAPACITY = 7;           // 下方格子数(「加一个座位」后 +1)
   const TILE_W = 56, TILE_H = 64;    // 牌面尺寸(px)
   const HALF_W = TILE_W / 2, HALF_H = TILE_H / 2;
-  const FACT_CHANCE = 0.3;           // 消除后弹小知识的概率
-  const ANIM = { fly: 220, eat: 300 };  // 动画时长(ms)
+  const ANIM = { fly: 220, eat: 300, sweep: 600, flip: 300, wheel: 3200 };  // 动画时长(ms):移动、消除、芥末扫过、翻牌、转盘
   const TILE_SCALE = 0.85;           // 牌整体缩放(在“刚好放得下”的基础上再缩小 15%)
 
   // 每层牌的错位方式(单位:半张牌),让上下层交错露出一部分
@@ -90,12 +97,31 @@
   const randPick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
   // 本地存储:所有读写都包在 try/catch 里(隐私模式等情况下可能报错)
-  const STORAGE_KEYS = { save: 'sushiStack.save.v1', lang: 'sushiStack.lang', mute: 'sushiStack.mute', best: 'sushiStack.best' };
+  const STORAGE_KEYS = {
+    save: 'sushiStack.save.v1', lang: 'sushiStack.lang', mute: 'sushiStack.mute', best: 'sushiStack.best',
+    points: 'sushiStack.points.v1', progress: 'sushiStack.progress.v1'
+  };
   const Store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
     remove(k) { try { localStorage.removeItem(k); } catch (e) { /* 忽略 */ } }
   };
+
+  // 积分 / 关卡进度:都存在本机,读写都经过上面的 Store(已经包了 try/catch)
+  function readJSON(key) {
+    try { const v = JSON.parse(Store.get(key)); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; }
+  }
+  const Profile = {
+    points: Math.max(0, parseInt(Store.get(STORAGE_KEYS.points), 10) || 0),   // 现有积分
+    progress: readJSON(STORAGE_KEYS.progress),        // { unlocked: 已解锁几关, cleared: [第几关通关过] }
+    save() {
+      Store.set(STORAGE_KEYS.points, String(this.points));
+      Store.set(STORAGE_KEYS.progress, JSON.stringify(this.progress));
+    }
+  };
+  // 读出来的数据不完整时补上默认值(第一次玩:只解锁第一关)
+  Profile.progress.unlocked = Math.min(LEVELS.length, Math.max(1, parseInt(Profile.progress.unlocked, 10) || 1));
+  if (!Array.isArray(Profile.progress.cleared)) Profile.progress.cleared = [];
 
   // 多语言:t('key', {n: 1}) 取当前语言文案
   let lang = Store.get(STORAGE_KEYS.lang) === 'en' ? 'en' : 'zh';
@@ -108,7 +134,9 @@
     }
     return s;
   }
-  const foodFacts = (type) => window.I18N[lang].foods[type].facts;
+  // 关卡标题:中文「第一关」,英文「Stage 1」
+  const CN_NUM = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+  const levelTitle = (i) => t('levelTitle', { n: lang === 'zh' ? CN_NUM[i] : i + 1 });
   const escapeHTML = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   /* =========================================================
@@ -272,6 +300,46 @@
     shuffle: PI('<path d="M8 22 C5 17 9.5 11 14 12.5 C15 7 22.5 7 24 12.5 C28.5 13.5 28.5 21.5 23.5 23 C21 26.5 11.5 26.5 8 22Z"/><path d="M13 18 l1.5 1.5 M18.5 15.5 l1 2 M17 21 l1.8 .8" stroke="#B81D23"/>'),
     seat: PI('<ellipse cx="16" cy="17" rx="12" ry="7"/><ellipse cx="16" cy="16" rx="7.5" ry="3.8" stroke="#B81D23"/><path d="M16 5 V9 M14 7 H18"/>')
   };
+
+  /* ---------------------------------------------------------
+   * 积分转盘:每转一次花 50 积分,8 格概率相同。
+   * 奖品是实物:转到以后把页面给店员看,找店员兑换:
+   *   'sushi' = 随机送一盘寿司(14 种里随机一种);其余是 4 种小玩具(都不画角色)
+   * --------------------------------------------------------- */
+  const WHEEL_COST = 50;
+  const TOYS = [
+    { id: 'capsule',     // 扭蛋小玩具:上半红色、下半透明,里面装着一个小东西
+      svg: '<path d="M10 34 A22 22 0 0 0 54 34 Z" fill="#EAF3FA"/>' +
+        '<ellipse cx="32" cy="43" rx="9" ry="5" fill="#FF9F7A" stroke-width="2.5"/>' +
+        '<path d="M10 34 A22 22 0 0 1 54 34 Z" fill="#E8463C"/>' +
+        '<path d="M8 34 H56"/>' +
+        '<path d="M19 26 Q23 20 30 18.5" stroke="#FFFFFF" stroke-width="3"/>' },
+    { id: 'keychain',    // 寿司钥匙扣:钥匙圈 + 小链子 + 三文鱼寿司挂件
+      svg: '<circle cx="19" cy="15" r="8"/>' +
+        '<path d="M25 21 L29 25"/>' +
+        '<circle cx="31.5" cy="27.5" r="2.6" stroke-width="2.4"/>' +
+        '<g transform="rotate(-18 40 45)">' +
+        '<rect x="24" y="41" width="32" height="14" rx="7" fill="#FFFFFF"/>' +
+        '<path d="M22 43 C26 33 50 32 58 40 C55 45 28 47 22 43 Z" fill="#FF9466"/>' +
+        '<path d="M33 38 l3.5 6 M41 36.5 l3.5 6.5 M49 37 l3 6" stroke="#FFE3D3" stroke-width="2.2"/></g>' },
+    { id: 'rest',        // 小鱼筷架:一条小鱼,上面横放一双筷子
+      svg: '<path d="M10 45 C16 35 36 34 44 43 C36 52 16 53 10 45 Z" fill="#8FCFE6"/>' +
+        '<path d="M43 43 L55 36 L55 51 Z" fill="#8FCFE6"/>' +
+        '<circle cx="18" cy="43" r="2" fill="#5A3A2A" stroke="none"/>' +
+        '<path d="M8 32 L58 23" stroke-width="7"/><path d="M8 32 L58 23" stroke="#D9A066" stroke-width="3"/>' +
+        '<path d="M8 39 L58 30" stroke-width="7"/><path d="M8 39 L58 30" stroke="#D9A066" stroke-width="3"/>' },
+    { id: 'eraser',      // 寿司橡皮擦:玉子寿司造型的小橡皮,旁边一支铅笔
+      svg: '<path d="M12 54 L38 16" stroke-width="9"/><path d="M12 54 L38 16" stroke="#FFC94D" stroke-width="5"/>' +
+        '<path d="M38 16 L43 9"/>' +
+        '<rect x="26" y="36" width="30" height="18" rx="6" fill="#FFFFFF"/>' +
+        '<rect x="24" y="30" width="34" height="10" rx="4" fill="#FFD84D"/>' +
+        '<path d="M41 29 V41" stroke-width="5"/>' }
+  ];
+  const TOY_BY_ID = {};
+  TOYS.forEach((ty) => { TOY_BY_ID[ty.id] = ty; });
+  const WHEEL = ['sushi', 'capsule', 'sushi', 'keychain', 'sushi', 'rest', 'sushi', 'eraser'];   // 从正上方顺时针
+  const toySVG = (id) =>
+    `<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="${D}" stroke-width="${SW}" stroke-linejoin="round" stroke-linecap="round" fill="none">${TOY_BY_ID[id].svg}</g></svg>`;
 
   // 道具列表(顺序 = 道具栏从左到右)
   const PROPS = ['chopsticks', 'undo', 'shuffle', 'seat'];
@@ -541,9 +609,7 @@
 
   // 顶栏:关卡名 + 消除进度条
   function renderHeader() {
-    const cfg = LEVELS[S.levelIndex];
-    el.levelNo.textContent = t('levelNo', { n: S.levelIndex + 1 });
-    el.levelName.textContent = t(cfg.nameKey);
+    el.levelName.textContent = levelTitle(S.levelIndex);
     const gone = S.tiles.filter((tl) => tl.status === 'gone').length;
     el.progressFill.style.width = (S.tiles.length ? (gone / S.tiles.length) * 100 : 0) + '%';
   }
@@ -617,8 +683,13 @@
 
   // 提示气泡
   let factTimer = 0, toastTimer = 0;
-  function showFact(text, ms, withPrefix) {
-    el.fact.innerHTML = (withPrefix ? `<b>${escapeHTML(t('factPrefix'))}</b>` : '') + escapeHTML(text);
+  function showGuide(text) {
+    clearTimeout(factTimer);
+    el.fact.innerHTML = `<b>${escapeHTML(t('tutorTag'))}</b>${escapeHTML(text)}`;
+    el.fact.classList.add('show');
+  }
+  function showFact(text, ms) {
+    el.fact.innerHTML = escapeHTML(text);
     el.fact.classList.add('show');
     clearTimeout(factTimer);
     factTimer = setTimeout(() => el.fact.classList.remove('show'), ms || 2000);
@@ -645,12 +716,14 @@
       levelIndex: idx, tiles, solution,
       conveyor: [], temp: [], capacity: BASE_CAPACITY,
       used: { chopsticks: false, undo: false, shuffle: false, seat: false },
-      eaten: {}, history: [], busy: false, stuck: false
+      eaten: {}, history: [], busy: false, stuck: false, tutor: null
     });
     closeModal();
     hideTileName();
     enterGame();
-    showFact(t(cfg.introKey), 3000);
+    // 第一关还没通关过:跑一遍教程;否则显示这一关的开场提示
+    const tutorial = idx === 0 && !Profile.progress.cleared[0] && startTutorial();
+    if (!tutorial) showFact(t(cfg.introKey), 3000);
   }
 
   function enterGame() {
@@ -668,8 +741,38 @@
     // 回到首页时收起游戏里的提示
     [el.fact, el.toast].forEach((n) => n.classList.remove('show'));
     hideTileName();
+    S.tutor = null;
     showScreen('start');
     el.btnContinue.hidden = !Store.get(STORAGE_KEYS.save);
+    renderStartInfo();
+  }
+
+  // 首页:「我的积分」这一行 + 转盘按钮上的可转次数
+  function renderStartInfo() {
+    if (!el.pointsLine) return;
+    el.pointsLine.textContent = t('myPoints', { n: Profile.points, cost: WHEEL_COST });
+    const spins = Math.floor(Profile.points / WHEEL_COST);
+    el.wheelBadge.hidden = spins < 1;
+    el.wheelBadge.textContent = spins;
+  }
+
+  /* 第一关教程(第一关还没通关过时出现):依次点亮同一种菜的 3 张牌,
+     玩家跟着点完,就会看到「三张一样的会消除」。教程中只能点发光的牌,道具先不能用 */
+  function startTutorial() {
+    const ids = S.solution.slice(0, 3);   // 保证有解的拿牌顺序里,最前面 3 张一定同款、一开始就露在外面
+    const ok = ids.length === 3 &&
+      ids.every((id) => S.tiles[id] && isFree(S.tiles[id]) && S.tiles[id].type === S.tiles[ids[0]].type);
+    if (!ok) return false;
+    S.tutor = { ids, step: 0 };
+    showTutorStep();
+    return true;
+  }
+  function showTutorStep() {
+    el.board.querySelectorAll('.tutor-target').forEach((d) => d.classList.remove('tutor-target'));
+    if (!S.tutor || S.tutor.step > 2) return;
+    const d = tileEls.get(S.tutor.ids[S.tutor.step]);
+    if (d) d.classList.add('tutor-target');
+    showGuide(t('tutor' + (S.tutor.step + 1)));
   }
 
   // 新牌放进下方格子:排到同类牌的后面,没有同类就放最后
@@ -700,6 +803,10 @@
   // 点牌(来自牌堆或暂存区)
   function pickTile(tile, fromEl) {
     if (S.busy || !S.inGame || S.modal) return;
+    if (S.tutor && tile.id !== S.tutor.ids[S.tutor.step]) {   // 教程中:先点发光的那张
+      fromEl.classList.remove('nudge'); void fromEl.offsetWidth; fromEl.classList.add('nudge');
+      return;
+    }
     if (S.conveyor.length >= S.capacity) { toast(t('toastFull')); Sound.soft(); flashProps(); return; }
 
     S.history.push(snapshot());
@@ -711,6 +818,7 @@
     if (tile.status === 'temp') S.temp.splice(S.temp.indexOf(tile.id), 1);
     tile.status = 'slot';
     insertToConveyor(tile.id);
+    if (S.tutor) { S.tutor.step++; showTutorStep(); }   // 教程:点亮下一张
 
     S.busy = true;
     updateBoard();
@@ -723,6 +831,32 @@
       if (target) target.classList.remove('is-hidden');
       afterLanding(tile.type);
     });
+  }
+
+  // 芥末冲一下的动画:一道淡淡的芥末绿从左往右扫过牌堆,牌跟着依次翻面,
+  // 翻到侧面(看不见)的那一刻换成新的菜。tiles 里的 type 已经是打乱后的新图案
+  function playWasabi(tiles, done) {
+    const sweep = document.createElement('div');
+    sweep.className = 'wasabi-sweep';
+    el.board.appendChild(sweep);
+    sweep.animate([{ backgroundPosition: '-100% 0' }, { backgroundPosition: '200% 0' }],
+      { duration: ANIM.sweep, easing: 'linear' });
+    // 绿光中心扫到横向位置 u(0~1)的时间 = sweep × (2u/3 + 1/6);让牌正好在这一刻翻到侧面
+    let total = ANIM.sweep;
+    tiles.forEach((tile) => {
+      const d = tileEls.get(tile.id);
+      if (!d) return;
+      const u = (parseFloat(d.style.left) + TILE_W / 2) / S.bounds.w;
+      const delay = Math.max(0, Math.round(ANIM.sweep * (2 * u / 3 + 1 / 6) - ANIM.flip / 2));
+      d.animate([
+        { transform: 'perspective(320px) rotateY(0deg)' },
+        { transform: 'perspective(320px) rotateY(90deg)', offset: 0.5 },
+        { transform: 'perspective(320px) rotateY(0deg)' }
+      ], { duration: ANIM.flip, delay, easing: 'ease-in-out' });
+      setTimeout(() => { d.innerHTML = faceHTML(tile.type); }, delay + ANIM.flip / 2);
+      total = Math.max(total, delay + ANIM.flip);
+    });
+    setTimeout(() => { sweep.remove(); done(); }, total + 20);
   }
 
   // 移动动画:复制一张一模一样的牌,从原来的位置移到下方格子里(只变位置和大小,样子不变)
@@ -777,9 +911,10 @@
   }
 
   function onMatched(type) {
-    // 小知识:约 30% 概率
-    if (Math.random() < FACT_CHANCE) {
-      showFact(randPick(foodFacts(type)), 2000, true);
+    if (S.tutor) {
+      // 教程的三张消除了:教程结束
+      S.tutor = null;
+      showFact(t('tutorDone'), 2600);
     }
     // 全部吃完 → 过关
     if (S.tiles.every((tl) => tl.status === 'gone')) onWin();
@@ -797,6 +932,17 @@
     S.busy = true;
     S.inGame = false;
     Store.remove(STORAGE_KEYS.save);
+    // 通关:加积分、记下这一关通关过、解锁下一关
+    const cfg = LEVELS[S.levelIndex];
+    Profile.points += cfg.points;
+    Profile.progress.cleared[S.levelIndex] = true;
+    Profile.progress.unlocked = Math.max(Profile.progress.unlocked, Math.min(LEVELS.length, S.levelIndex + 2));
+    Profile.save();
+    // 结算内容先算好:从转盘返回时再打开结算弹窗,内容不变
+    // 今日配餐图鉴 = 本局吃掉的菜品;「入座后试试」推荐吃得最多的一道(并列时随机)
+    const foods = FOOD_IDS.filter((id) => S.eaten[id]);
+    const most = Math.max(...foods.map((id) => S.eaten[id]));
+    S.winData = { foods, pick: randPick(foods.filter((id) => S.eaten[id] === most)), earned: cfg.points };
     setTimeout(() => { Sound.win(); openWinModal(); }, 350);
   }
 
@@ -813,6 +959,7 @@
    * ========================================================= */
   function useProp(id) {
     if (S.busy || !S.inGame || S.modal) return;
+    if (S.tutor) { toast(t('tutorFirst')); return; }
     if (S.used[id]) { toast(t('toastPropUsed')); return; }
     const ok = PROP_ACTIONS[id]();
     if (ok) {
@@ -845,14 +992,21 @@
       toast(t('toastUndo'));
       return true;
     },
-    // 芥末冲一下:打乱牌堆里剩余牌的位置(位置不变、图案互换,效果相同)
+    // 芥末冲一下:打乱牌堆里剩余牌的位置(位置不变、图案互换,效果相同),并播放芥末动画
     shuffle() {
       const onBoard = S.tiles.filter((tl) => tl.status === 'board');
       if (onBoard.length < 2) { toast(t('toastNoShuffle')); return false; }
       const types = shuffle(onBoard.map((tl) => tl.type));
       onBoard.forEach((tl, i) => { tl.type = types[i]; });
       S.history = [];
-      buildBoard();
+      hideTileName();
+      S.busy = true;                 // 动画播放时先不能点牌
+      const level = S.tiles;
+      playWasabi(onBoard, () => {
+        if (S.tiles !== level) return;   // 动画中途离开了这一关
+        updateBoard();
+        S.busy = false;
+      });
       toast(t('toastShuffle'));
       return true;
     },
@@ -886,7 +1040,7 @@
       `<h2 class="modal-title">${escapeHTML(m.title)}</h2>` +
       `<div class="modal-body">${m.body || ''}</div>` +
       `<div class="modal-actions">${m.buttons.map((b, i) =>
-        `<button class="btn ${b.cls || 'btn-secondary'}" type="button" data-i="${i}">${escapeHTML(b.label)}</button>`).join('')}</div>`;
+        `<button class="btn ${b.cls || 'btn-secondary'}" type="button" data-i="${i}"${b.disabled ? ' disabled' : ''}>${escapeHTML(b.label)}</button>`).join('')}</div>`;
     el.modalCard.querySelectorAll('[data-i]').forEach((btn) => {
       btn.addEventListener('click', () => { Sound.tap(); m.buttons[Number(btn.dataset.i)].onClick(); });
     });
@@ -934,10 +1088,7 @@
   }
 
   function openWinModal() {
-    // 今日配餐图鉴:本局吃掉的菜品;「入座后试试」推荐吃得最多的一道(并列时随机)
-    const foods = FOOD_IDS.filter((id) => S.eaten[id]);
-    const most = Math.max(...foods.map((id) => S.eaten[id]));
-    const pick = randPick(foods.filter((id) => S.eaten[id] === most));
+    const { foods, pick, earned } = S.winData;
     const isLast = S.levelIndex >= LEVELS.length - 1;
     openModal(() => {
       const dex = foods.map((id) => {
@@ -946,14 +1097,17 @@
           `<div class="dex-name">${escapeHTML(foodName(id))}</div>` +
           `<div class="dex-plate">${dotHTML(pl)}${escapeHTML(plateName(pl))}</div></div></div>`;
       }).join('');
-      const buttons = isLast
-        ? [{ label: t('playAgain'), cls: 'btn-primary', onClick: () => startLevel(S.levelIndex) },
-           { label: t('home'), onClick: goHome }]
-        : [{ label: t('nextLevel'), cls: 'btn-primary', onClick: () => startLevel(S.levelIndex + 1) },
-           { label: t('home'), onClick: goHome }];
+      const buttons = [isLast
+        ? { label: t('playAgain'), cls: 'btn-primary', onClick: () => startLevel(S.levelIndex) }
+        : { label: t('nextLevel'), cls: 'btn-primary', onClick: () => startLevel(S.levelIndex + 1) }];
+      const spins = Math.floor(Profile.points / WHEEL_COST);
+      if (spins > 0) buttons.push({ label: t('wheelGo', { n: spins }), onClick: () => openWheel(openWinModal) });
+      buttons.push({ label: t('home'), onClick: goHome });
       return {
         title: t('winTitle'),
-        body: `<img class="modal-logo" src="assets/logo.svg" data-ph="phLogo" alt="logo">` +
+        body: `<div class="win-points"><span class="pts-badge">${escapeHTML(t('winPoints', { n: earned }))}</span>` +
+          `<span>${escapeHTML(t('winTotal', { n: Profile.points }))}</span></div>` +
+          `<img class="modal-logo" src="assets/logo.svg" data-ph="phLogo" alt="logo">` +
           `<div class="dex-title">${escapeHTML(t('dexTitle'))}</div><div class="dex">${dex}</div>` +
           `<div class="try-line"><span class="today-tag">${escapeHTML(t('todayPick'))}</span>` +
           `<span>${escapeHTML(t('tryThis')).replace('{name}', `<b>${escapeHTML(foodName(pick))}</b>`)}</span></div>`,
@@ -961,6 +1115,122 @@
       };
     });
   }
+
+  // 选择关卡:通关上一关才解锁下一关;每关显示难度星星和通关积分
+  function openLevelPicker() {
+    openModal(() => {
+      const rows = LEVELS.map((cfg, i) => {
+        const locked = i >= Profile.progress.unlocked;
+        const status = locked
+          ? escapeHTML(t('levelLocked', { name: levelTitle(i - 1) }))
+          : (Profile.progress.cleared[i] ? `<i>${escapeHTML(t('levelCleared'))}</i>` : '');
+        return `<button class="level-row${locked ? ' is-locked' : ''}" type="button" data-level="${i}"${locked ? ' disabled' : ''}>` +
+          `<span class="lr-main"><b>${escapeHTML(levelTitle(i))}</b>` +
+          `<span class="lr-stars">${'★'.repeat(i + 1)}<s>${'★'.repeat(LEVELS.length - i - 1)}</s></span></span>` +
+          `<span class="lr-side"><em>${escapeHTML(t('levelReward', { n: cfg.points }))}</em><span>${status}</span></span>` +
+          '</button>';
+      }).join('');
+      return { title: t('pickLevel'), body: `<div class="level-list">${rows}</div>`, buttons: [{ label: t('back'), onClick: closeModal }] };
+    });
+  }
+
+  /* ---------- 积分转盘 ----------
+   * 先抽好奖、扣积分,再让转盘转到那一格。
+   * 指针在正上方;第 k 格的中心角是 k×45°,转盘顺时针转到 (360 − k×45)° 时它正好停在指针下。
+   * onBack:点「返回」时回到哪里(首页 / 过关弹窗) */
+  const wheelState = { shown: 0, spinning: false, last: null, onBack: null };
+  function openWheel(onBack) {
+    wheelState.onBack = onBack || null;
+    wheelState.last = null;
+    openModal(wheelModal);
+  }
+  function wheelModal() {
+    const canSpin = Profile.points >= WHEEL_COST && !wheelState.spinning;
+    let spinLabel = t('wheelSpin', { n: WHEEL_COST });
+    if (wheelState.spinning) spinLabel = t('wheelSpinning');
+    else if (!canSpin) spinLabel = t('wheelNeed', { n: WHEEL_COST - Profile.points });
+    return {
+      title: t('wheel'),
+      body: `<div class="wheel-points">${escapeHTML(t('wheelPoints', { n: Profile.points }))}</div>` +
+        `<div class="wheel-wrap">${wheelSVG()}</div>` +
+        `<div class="wheel-result">${wheelResultHTML()}</div>` +
+        `<p class="wheel-note">${escapeHTML(t('wheelNote'))}</p>`,
+      buttons: [
+        { label: spinLabel, cls: 'btn-primary', disabled: !canSpin, onClick: spinWheel },
+        { label: t('back'), disabled: wheelState.spinning, onClick: wheelBack }
+      ]
+    };
+  }
+  function wheelBack() {
+    if (wheelState.onBack) wheelState.onBack();
+    else { closeModal(); renderStartInfo(); }
+  }
+  function spinWheel() {
+    if (wheelState.spinning || Profile.points < WHEEL_COST) return;
+    const k = Math.floor(Math.random() * WHEEL.length);          // 每格概率相同
+    const prize = WHEEL[k] === 'sushi' ? { kind: 'food', id: randPick(FOOD_IDS) } : { kind: 'toy', id: WHEEL[k] };
+    Profile.points -= WHEEL_COST;
+    Profile.save();
+    const seg = 360 / WHEEL.length;
+    const target = (360 - k * seg + (Math.random() - 0.5) * seg * 0.6 + 360) % 360;   // 停在格子中间附近
+    const to = Math.ceil(wheelState.shown / 360) * 360 + 360 * 5 + target;            // 先转 5 圈
+    wheelState.spinning = true;
+    wheelState.last = null;
+    renderModal();                         // 按钮变成「转呀转~」,先不能点
+    const disc = el.modalCard.querySelector('.wheel-disc');
+    if (disc) {
+      void disc.getBoundingClientRect();   // 先画出起点,动画才会生效
+      disc.style.transition = `transform ${ANIM.wheel}ms cubic-bezier(.15, .85, .25, 1)`;
+      disc.style.transform = `rotate(${to}deg)`;
+    }
+    wheelState.shown = to;
+    Sound.pop();
+    setTimeout(() => {
+      wheelState.spinning = false;
+      wheelState.last = prize;
+      wheelState.shown = to % 360;
+      Sound.ding();
+      if (S.modal === wheelModal) renderModal();
+    }, ANIM.wheel + 100);
+  }
+  // 转盘:红格 = 随机寿司(白色小盘子上放一个寿司),白格 = 小玩具
+  function wheelSVG() {
+    const C = 120, R = 110, seg = 360 / WHEEL.length;
+    const pt = (deg, r) => {
+      const a = deg * Math.PI / 180;
+      return [(C + r * Math.sin(a)).toFixed(2), (C - r * Math.cos(a)).toFixed(2)];
+    };
+    const parts = WHEEL.map((kind, i) => {
+      const red = kind === 'sushi';
+      const [x0, y0] = pt(i * seg - seg / 2, R), [x1, y1] = pt(i * seg + seg / 2, R);
+      const label = red ? t('wheelSegSushi') : t('toySeg_' + kind);
+      const icon = red ? FOOD_BY_ID.salmon.svg : TOY_BY_ID[kind].svg;
+      return `<path d="M${C} ${C} L${x0} ${y0} A${R} ${R} 0 0 1 ${x1} ${y1} Z" fill="${red ? '#B81D23' : '#FFFFFF'}"/>` +
+        `<g transform="rotate(${i * seg} ${C} ${C})">` +
+        `<text x="${C}" y="38" text-anchor="middle" font-size="10" font-weight="800" fill="${red ? '#FFFFFF' : '#2A2320'}">${escapeHTML(label)}</text>` +
+        `<circle cx="${C}" cy="62" r="17" fill="${red ? '#FFFFFF' : '#F4F1ED'}"/>` +
+        `<g transform="translate(${C - 14} 48) scale(.4375)" stroke="${D}" stroke-width="${SW}" stroke-linejoin="round" stroke-linecap="round"${red ? '' : ' fill="none"'}>${icon}</g>` +
+        '</g>';
+    }).join('');
+    const bulbs = WHEEL.map((_, i) => {
+      const [x, y] = pt(i * seg + seg / 2, R);
+      return `<circle cx="${x}" cy="${y}" r="3" fill="#FFF4D6"/>`;
+    }).join('');
+    return '<svg class="wheel" viewBox="0 0 240 240" aria-hidden="true">' +
+      `<g class="wheel-disc" style="transform: rotate(${wheelState.shown}deg)">${parts}</g>` +
+      `<circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="#8F1419" stroke-width="6"/>${bulbs}` +
+      `<circle cx="${C}" cy="${C}" r="16" fill="#FFFFFF" stroke="#8F1419" stroke-width="4"/><circle cx="${C}" cy="${C}" r="5" fill="#B81D23"/>` +
+      `<path d="M${C - 10} 2 H${C + 10} L${C} 22 Z" fill="#B81D23" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round"/>` +
+      '</svg>';
+  }
+  function wheelResultHTML() {
+    const p = wheelState.last;
+    if (!p) return '';
+    const icon = p.kind === 'food' ? miniTileHTML(p.id, 'prize-tile') : `<span class="prize-toy">${toySVG(p.id)}</span>`;
+    const name = p.kind === 'food' ? t('prizeSushi', { name: foodName(p.id) }) : t('toy_' + p.id);
+    return `${icon}<div class="prize-text"><b>${escapeHTML(t('wheelGot', { name }))}</b><span>${escapeHTML(t('wheelSaved'))}</span></div>`;
+  }
+
 
   /* =========================================================
    * 10. 存档(localStorage,读写都有 try/catch)
@@ -997,7 +1267,7 @@
         conveyor: data.conveyor || [], temp: data.temp || [],
         capacity: data.capacity || BASE_CAPACITY,
         used: data.used || {}, eaten: data.eaten || {},
-        history: [], busy: false, stuck: false
+        history: [], busy: false, stuck: false, tutor: null
       });
       return true;
     } catch (e) {
@@ -1083,12 +1353,13 @@
       renderConveyor();
       updateProps();
     }
+    renderStartInfo();
     renderModal();
   }
 
   function init() {
     ['app', 'tileName', 'tileNameText', 'screenStart', 'screenGame', 'board', 'boardWrap', 'slots', 'slotsPanel', 'temp', 'tempArea', 'props', 'levelName',
-      'progressFill', 'levelNo', 'beltCount', 'fact', 'toast', 'modal', 'modalCard', 'btnLang', 'btnMute', 'btnStart', 'btnContinue',
+      'progressFill', 'beltCount', 'btnWheel', 'wheelBadge', 'pointsLine', 'fact', 'toast', 'modal', 'modalCard', 'btnLang', 'btnMute', 'btnStart', 'btnContinue',
       'btnRules', 'btnPause'].forEach((id) => { el[id] = document.getElementById(id); });
 
     // 图片加载失败 → 占位框(error 事件不冒泡,所以用捕获阶段监听)
@@ -1107,7 +1378,17 @@
     document.addEventListener('pointerdown', () => Sound.unlock());
 
     // 按钮
-    el.btnStart.addEventListener('click', () => { Sound.tap(); startLevel(0); });
+    // 开始:只解锁了第一关就直接开始;解锁更多关后先选关
+    el.btnStart.addEventListener('click', () => {
+      Sound.tap();
+      if (Profile.progress.unlocked > 1) openLevelPicker(); else startLevel(0);
+    });
+    el.btnWheel.addEventListener('click', () => { Sound.tap(); openWheel(); });
+    // 选关弹窗里的关卡按钮(锁住的按钮是 disabled,点不了)
+    el.modalCard.addEventListener('click', (e) => {
+      const row = e.target.closest('.level-row');
+      if (row && !row.disabled) { Sound.tap(); startLevel(Number(row.dataset.level)); }
+    });
     el.btnContinue.addEventListener('click', () => { Sound.tap(); continueGame(); });
     el.btnRules.addEventListener('click', () => { Sound.tap(); openRules(); });
     el.btnPause.addEventListener('click', () => { Sound.tap(); if (S.inGame) openPause(); });
@@ -1232,5 +1513,11 @@
     document.body.appendChild(d);
     return d;
   }
-  window.SushiStack = { state: S, LEVELS, ANIM, PLATES, FOODS, startLevel, isFree, generateLevel, covers, faceHTML, FOOD_IDS, iconSheet };
+  window.SushiStack = {
+    state: S, LEVELS, ANIM, PLATES, FOODS, TOYS, Profile, startLevel, isFree, generateLevel, covers, faceHTML, FOOD_IDS, iconSheet,
+    openLevelPicker, openWheel,
+    // 演示用:在浏览器控制台输入 SushiStack.unlockAll() 解锁全部关卡,SushiStack.addPoints(100) 加积分
+    unlockAll() { Profile.progress.unlocked = LEVELS.length; Profile.save(); },
+    addPoints(n) { Profile.points += n; Profile.save(); renderStartInfo(); }
+  };
 })();

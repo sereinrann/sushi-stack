@@ -33,8 +33,13 @@
       <div class="start-actions">
         <button id="btnStart" class="btn btn-primary btn-big" type="button" data-i18n="start"></button>
         <button id="btnContinue" class="btn btn-secondary" type="button" data-i18n="continue" hidden></button>
-        <button id="btnRules" class="btn btn-secondary" type="button" data-i18n="rules"></button>
+        <div class="start-row">
+          <!-- 积分转盘:右上角红点 = 现在可以转几次 -->
+          <button id="btnWheel" class="btn btn-secondary" type="button"><span data-i18n="wheel"></span><span id="wheelBadge" class="btn-badge" hidden></span></button>
+          <button id="btnRules" class="btn btn-secondary" type="button" data-i18n="rules"></button>
+        </div>
       </div>
+      <p id="pointsLine" class="points-line"></p>
     </div>
   </section>
 
@@ -46,7 +51,6 @@
         <svg viewBox="0 0 20 20" width="20" height="20"><rect x="4" y="3" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="12" y="3" width="4" height="14" rx="1.5" fill="currentColor"/></svg>
       </button>
       <div class="level-info">
-        <div id="levelNo" class="level-no"></div>
         <div id="levelName" class="level-name"></div>
         <div class="progress"><i id="progressFill"></i></div>
       </div>
